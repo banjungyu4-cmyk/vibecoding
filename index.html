@@ -901,5 +901,938 @@
       }
     });
   </script>
+<style>
+  #pf-progress {
+    position: fixed;
+    inset: 0 auto auto 0;
+    z-index: 1000;
+    width: 0;
+    height: 3px;
+    background: #2563eb;
+    transition: width 0.08s linear;
+  }
+  .pf-extra, .pf-extra * { box-sizing: border-box; }
+  .pf-extra { color: var(--text); overflow-wrap: anywhere; }
+  .pf-extra .pf-form, .pf-extra .pf-panel {
+    margin-top: 20px;
+    padding: 20px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--card);
+  }
+  .pf-extra .pf-form-grid, .pf-extra .pf-control-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .pf-extra .pf-field { display: grid; gap: 6px; min-width: 0; }
+  .pf-extra .pf-field-full { grid-column: 1 / -1; }
+  .pf-extra input, .pf-extra select, .pf-extra textarea {
+    width: 100%;
+    max-width: 100%;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    background: var(--card);
+    color: var(--text);
+    font: inherit;
+  }
+  body.dark .pf-extra input, body.dark .pf-extra select,
+  body.dark .pf-extra textarea {
+    background: #0f172a;
+    color: #f8fafc;
+    border-color: #475569;
+  }
+  .pf-extra textarea { min-height: 88px; resize: vertical; }
+  .pf-extra button {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 9px 13px;
+    background: var(--card);
+    color: var(--text);
+    font: inherit;
+    cursor: pointer;
+  }
+  .pf-extra button.pf-primary {
+    border-color: #4f46e5;
+    background: #4f46e5;
+    color: #fff;
+  }
+  .pf-extra button.pf-danger { color: #b91c1c; }
+  .pf-extra button:hover { filter: brightness(.96); }
+  .pf-extra button:focus-visible, .pf-extra a:focus-visible,
+  .pf-extra input:focus-visible, .pf-extra select:focus-visible,
+  .pf-extra textarea:focus-visible, .pf-extra summary:focus-visible,
+  .filter-button:focus-visible, .detail-button:focus-visible,
+  .modal-close:focus-visible, .theme-toggle:focus-visible,
+  .menu-toggle:focus-visible, .top-button:focus-visible,
+  .copy-email:focus-visible {
+    outline: 3px solid #2563eb;
+    outline-offset: 3px;
+  }
+  .pf-extra .pf-inline { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .pf-extra .pf-muted { color: var(--muted); font-size: .92em; }
+  .pf-extra .pf-empty {
+    padding: 24px;
+    border: 2px dashed var(--border);
+    border-radius: 12px;
+    color: var(--muted);
+    text-align: center;
+  }
+  .pf-extra .pf-project-card { position: relative; }
+  .pf-extra .pf-delete {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    font-size: 22px;
+    line-height: 1;
+  }
+  .pf-extra .pf-project-card .project-banner img {
+    width: 100%;
+    max-height: 150px;
+    object-fit: cover;
+    border-radius: 10px;
+  }
+  .pf-extra .pf-meter-row {
+    display: grid;
+    grid-template-columns: minmax(110px, 1fr) minmax(120px, 2fr) 52px;
+    align-items: center;
+    gap: 12px;
+    margin: 14px 0;
+  }
+  .pf-extra .pf-meter {
+    height: 12px;
+    flex: 1 1 100%;
+    width: 100%;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--border);
+  }
+  .pf-extra .pf-meter span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, #4f46e5, #06b6d4);
+    transition: width .25s ease;
+  }
+  .pf-extra input[type="range"] { padding: 0; accent-color: #4f46e5; }
+  .pf-extra .pf-chip-list { display: flex; flex-wrap: wrap; gap: 9px; }
+  .pf-extra .pf-chip {
+    padding: 7px 12px;
+    border-radius: 999px;
+    background: #eef2ff;
+    color: #3730a3;
+  }
+  body.dark .pf-extra .pf-chip { background: #312e81; color: #e0e7ff; }
+  .pf-extra .pf-note {
+    margin: 20px 0;
+    padding: 18px;
+    border-left: 5px solid #4f46e5;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--card) 88%, #c7d2fe);
+  }
+  .pf-extra .pf-accordion { border-bottom: 1px solid var(--border); }
+  .pf-extra .pf-accordion summary { padding: 14px 2px; cursor: pointer; font-weight: 700; }
+  .pf-extra .pf-accordion-content { padding: 0 2px 16px; }
+  .pf-extra .pf-entry { margin: 12px 0; }
+  .pf-extra .pf-entry-head { display: flex; justify-content: space-between; gap: 12px; align-items: start; }
+  .pf-extra .pf-entry p { white-space: pre-wrap; }
+  .pf-extra .pf-guide pre {
+    max-width: 100%;
+    overflow-x: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .pf-extra .pf-guide details { margin: 10px 0; }
+  .pf-extra .pf-guide summary { cursor: pointer; font-weight: 700; }
+  .pf-extra [hidden] { display: none !important; }
+  .pf-reveal {
+    opacity: 0;
+    transform: translateY(14px);
+    transition: opacity .55s ease, transform .55s ease;
+  }
+  .pf-reveal.pf-visible { opacity: 1; transform: none; }
+  @media (max-width: 768px) {
+    html, body { max-width: 100%; overflow-x: hidden; }
+    .pf-extra .pf-form-grid, .pf-extra .pf-control-grid { grid-template-columns: 1fr; }
+    .pf-extra .pf-field-full { grid-column: auto; }
+    .pf-extra .pf-meter-row { grid-template-columns: 1fr; gap: 6px; }
+    .pf-extra .pf-entry-head { flex-direction: column; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pf-reveal, .pf-extra .pf-meter span { transition: none; }
+    html { scroll-behavior: auto; }
+  }
+  @media print {
+    #pf-progress, .pf-no-print, .pf-extra form, .pf-extra button,
+    .pf-extra input, .pf-extra select, .pf-extra textarea,
+    .filter-list, .top-button, .toast { display: none !important; }
+    .pf-extra .pf-form, .pf-extra .pf-panel, .card, .activity-table {
+      break-inside: avoid;
+      page-break-inside: avoid;
+      box-shadow: none !important;
+    }
+    .pf-reveal { opacity: 1 !important; transform: none !important; }
+    body, body.dark { background: #fff !important; color: #000 !important; }
+  }
+</style>
+
+<script>
+(() => {
+  'use strict';
+
+  const KEYS = {
+    projects: 'pf_projects_v1',
+    books: 'pf_books_v1',
+    skills: 'pf_skills_v1',
+    qa: 'pf_qa_v1',
+    guestbook: 'pf_guestbook_v1'
+  };
+  const SKILL_DEFAULTS = [
+    { id: 'inquiry', label: '전공 탐구력', value: 90 },
+    { id: 'coding', label: '코딩 구현력', value: 85 },
+    { id: 'teamwork', label: '협업·소통', value: 88 },
+    { id: 'problem', label: '문제해결력', value: 92 }
+  ];
+  const KEYWORDS = ['#데이터', '#AI윤리', '#알고리즘', '#문제해결', '#웹개발', '#탐구', '#협업', '#공학'];
+  const QA_DEFAULTS = [
+    { id: 'motivation', question: '지원 동기', answer: '데이터와 코딩으로 사회 문제를 구체적으로 분석하는 방법을 더 깊이 배우고 싶습니다. 관심 분야와 학과 교육과정을 충분히 조사해 본인의 경험에 맞게 다듬어 보세요.' },
+    { id: 'challenge', question: '가장 어려웠던 오류 해결', answer: '실제 프로젝트에서 마주한 오류와 원인을 확인한 과정을 먼저 정리해 보세요. 재현 방법, 시도한 해결책, 검증 결과를 본인의 기록에 근거해 적어 주세요.' },
+    { id: 'teamwork', question: '협업 경험', answer: '함께한 활동이 있다면 본인의 역할, 의견을 나눈 방식, 결과를 구체적으로 작성하세요. 경험이 없다면 이 답변을 본인의 실제 경험으로 바꾸기 전까지 예시 초안으로만 두세요.' },
+    { id: 'future', question: '진학 후 계획', answer: '관심 주제를 기초부터 탐구하고, 전공 지식과 실제 문제를 연결하는 역량을 키우고 싶습니다. 구체적인 과목·연구 계획은 지원 학과를 확인한 뒤 수정해 주세요.' }
+  ];
+  const CATEGORY_LABELS = { web: '웹·코딩', study: '교과탐구', club: '동아리', other: '기타' };
+  const MAX_ITEMS = { projects: 100, books: 100, skills: 20, qa: 30, guestbook: 100 };
+
+  const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[char]);
+
+  const toast = document.getElementById('toast');
+  let toastTimer;
+  function showToast(message) {
+    if (!toast) return;
+    toast.textContent = message;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 2600);
+  }
+
+  function readStored(key, validator, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw === null) return { value: fallback, issue: false };
+      const parsed = JSON.parse(raw);
+      return validator(parsed)
+        ? { value: parsed, issue: false }
+        : { value: fallback, issue: true };
+    } catch {
+      return { value: fallback, issue: true };
+    }
+  }
+
+  const isText = (value, max, allowEmpty = false) =>
+    typeof value === 'string' && value.length <= max && (allowEmpty || value.trim().length > 0);
+  const isId = value => typeof value === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(value);
+  const isImage = value => value === '' ||
+    (typeof value === 'string' && value.length <= 350000 &&
+      /^data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+=*$/.test(value));
+
+  function validProjects(value) {
+    return Array.isArray(value) && value.length <= MAX_ITEMS.projects &&
+      value.every(item => item && isId(item.id) &&
+        isText(item.title, 120) && ['web', 'study', 'club', 'other'].includes(item.category) &&
+        isText(item.summary, 500) && isText(item.tech, 200) &&
+        isText(item.motive, 1000, true) && isText(item.process, 1000, true) &&
+        isText(item.feeling, 1000, true) && isImage(item.image)) &&
+      new Set(value.map(item => item.id)).size === value.length;
+  }
+  function validBooks(value) {
+    return Array.isArray(value) && value.length <= MAX_ITEMS.books &&
+      value.every(item => item && isId(item.id) && isText(item.title, 120) &&
+        isText(item.author, 100) && isText(item.connection, 1000)) &&
+      new Set(value.map(item => item.id)).size === value.length;
+  }
+  function validSkills(value) {
+    return Array.isArray(value) && value.length === SKILL_DEFAULTS.length &&
+      SKILL_DEFAULTS.every(skill => {
+        const item = value.find(entry => entry && entry.id === skill.id);
+        return item && item.label === skill.label && Number.isInteger(item.value) &&
+          item.value >= 0 && item.value <= 100;
+      });
+  }
+  function validQa(value) {
+    return Array.isArray(value) && value.length === QA_DEFAULTS.length &&
+      QA_DEFAULTS.every(question => {
+        const item = value.find(entry => entry && entry.id === question.id);
+        return item && item.question === question.question && isText(item.answer, 1500, true);
+      });
+  }
+  function validGuestbook(value) {
+    return Array.isArray(value) && value.length <= MAX_ITEMS.guestbook &&
+      value.every(item => item && isId(item.id) && isText(item.author, 60) &&
+        isText(item.message, 500) && Number.isFinite(item.createdAt) &&
+        item.createdAt > 0 && item.createdAt <= Date.now() + 86400000) &&
+      new Set(value.map(item => item.id)).size === value.length;
+  }
+
+  function extractInitialProjects() {
+    return Array.from(document.querySelectorAll('#projects .project-grid .project-card')).map((card, index) => {
+      const category = ['web', 'study', 'club'].includes(card.dataset.category) ? card.dataset.category : 'other';
+      const tags = Array.from(card.querySelectorAll('.tag')).map(tag => tag.textContent.trim()).filter(Boolean);
+      return {
+        id: `example-${index + 1}`,
+        title: card.dataset.title || card.querySelector('h3')?.textContent.trim() || `프로젝트 예시 ${index + 1}`,
+        category,
+        summary: card.querySelector('p')?.textContent.trim() || '',
+        tech: tags.join(', '),
+        motive: card.dataset.motive || '',
+        process: card.dataset.process || '',
+        feeling: card.dataset.feeling || '',
+        image: ''
+      };
+    }).filter(item => item.title);
+  }
+
+  const initialProjects = extractInitialProjects();
+  const projectRead = readStored(KEYS.projects, validProjects, initialProjects);
+  const bookRead = readStored(KEYS.books, validBooks, []);
+  const skillRead = readStored(KEYS.skills, validSkills, SKILL_DEFAULTS.map(item => ({ ...item })));
+  const qaRead = readStored(KEYS.qa, validQa, QA_DEFAULTS.map(item => ({ ...item })));
+  const guestRead = readStored(KEYS.guestbook, validGuestbook, []);
+
+  let projectsData = projectRead.value;
+  let booksData = bookRead.value;
+  let skillsData = skillRead.value;
+  let qaData = qaRead.value;
+  let guestbookData = guestRead.value;
+
+  const projectSection = document.getElementById('projects');
+  const projectGrid = projectSection?.querySelector('.project-grid');
+  const originalFilterButtons = Array.from(projectSection?.querySelectorAll('.filter-button') || []);
+  let activeFilter = 'all';
+
+  function persist(key, value) {
+    try {
+      const serialized = JSON.stringify(value);
+      if (serialized.length > 700000) throw new DOMException('저장 데이터가 너무 큽니다.', 'QuotaExceededError');
+      localStorage.setItem(key, serialized);
+      return true;
+    } catch {
+      showToast('저장 공간이 부족하거나 브라우저 저장이 차단되어 저장하지 못했습니다. 이미지 크기를 줄이거나 일부 내용을 삭제해 주세요.');
+      return false;
+    }
+  }
+
+  function renderProjects() {
+    if (!projectGrid) return;
+    if (projectsData.length === 0) {
+      projectGrid.innerHTML = '<div class="pf-empty" role="status">등록된 프로젝트가 없습니다. 새 프로젝트를 추가해 보세요.</div>';
+      updateKpis();
+      return;
+    }
+    const visible = projectsData.filter(project => activeFilter === 'all' || project.category === activeFilter);
+    if (!visible.length) {
+      projectGrid.innerHTML = '<div class="pf-empty" role="status">이 카테고리에 등록된 프로젝트가 없습니다.</div>';
+      updateKpis();
+      return;
+    }
+    projectGrid.innerHTML = visible.map(project => `
+      <article class="card project-card pf-project-card">
+        <button class="pf-delete pf-no-print" type="button" data-action="delete-project" data-id="${escapeHtml(project.id)}" aria-label="${escapeHtml(project.title)} 프로젝트 삭제" title="프로젝트 삭제">×</button>
+        <div class="project-banner">${project.image ? `<img src="${escapeHtml(project.image)}" alt="${escapeHtml(project.title)} 미리보기">` : '📁'}</div>
+        <span class="category-badge">${escapeHtml(CATEGORY_LABELS[project.category])}${project.id.startsWith('example-') ? ' 예시' : ''}</span>
+        <h3>${escapeHtml(project.title)}</h3>
+        <p>${escapeHtml(project.summary)}</p>
+        <div class="tag-list">${project.tech.split(',').map(tag => tag.trim()).filter(Boolean).map(tag => `<span class="tag">${escapeHtml(tag)}</span>`).join('')}</div>
+        <button class="detail-button" type="button" data-action="project-detail" data-id="${escapeHtml(project.id)}" aria-label="${escapeHtml(project.title)} 자세히 보기">자세히 보기</button>
+      </article>`).join('');
+    updateKpis();
+  }
+
+  function updateKpis() {
+    const kpis = document.querySelectorAll('#about .kpi-grid .kpi strong');
+    if (kpis[0]) kpis[0].textContent = `${projectsData.length}건`;
+    if (kpis[2]) kpis[2].textContent = `${booksData.length}권`;
+  }
+
+  function addExtraSection(id, title, insideMain = true) {
+    const section = document.createElement('section');
+    section.className = 'container pf-extra pf-reveal';
+    section.id = id;
+    section.innerHTML = `<h2 class="section-title">${escapeHtml(title)}</h2>`;
+    const main = document.querySelector('main');
+    if (insideMain && main) main.append(section);
+    return section;
+  }
+
+  const projectsForm = document.createElement('details');
+  projectsForm.className = 'pf-form pf-no-print';
+  projectsForm.innerHTML = `
+    <summary>새 프로젝트 추가</summary>
+    <form id="pf-project-form" class="pf-form-grid" novalidate>
+      <label class="pf-field">제목<input name="title" maxlength="120" required></label>
+      <label class="pf-field">카테고리<select name="category"><option value="web">웹·코딩</option><option value="study">교과탐구</option><option value="club">동아리</option><option value="other">기타</option></select></label>
+      <label class="pf-field pf-field-full">요약<textarea name="summary" maxlength="500" required></textarea></label>
+      <label class="pf-field pf-field-full">사용 기술(쉼표로 구분)<input name="tech" maxlength="200" required></label>
+      <label class="pf-field">탐구 동기<textarea name="motive" maxlength="1000"></textarea></label>
+      <label class="pf-field">결과·배운 점<textarea name="feeling" maxlength="1000"></textarea></label>
+      <label class="pf-field pf-field-full">해결 과정<textarea name="process" maxlength="1000"></textarea></label>
+      <label class="pf-field pf-field-full">이미지 선택(선택 사항)<input name="image" type="file" accept="image/*"><span class="pf-muted">이미지는 브라우저에서 축소해 저장합니다. 저장 가능한 크기를 넘으면 등록되지 않습니다.</span><img id="pf-image-preview" alt="선택한 이미지 미리보기" hidden style="max-width:180px;max-height:120px;object-fit:cover"></label>
+      <div class="pf-field-full"><button class="pf-primary" type="submit">프로젝트 추가</button></div>
+    </form>`;
+  projectSection?.append(projectsForm);
+
+  originalFilterButtons.forEach(button => {
+    const replacement = button.cloneNode(true);
+    button.replaceWith(replacement);
+  });
+  const filterButtons = Array.from(projectSection?.querySelectorAll('.filter-button') || []);
+  filterButtons.forEach(button => button.addEventListener('click', () => {
+    activeFilter = ['all', 'web', 'study', 'club'].includes(button.dataset.filter) ? button.dataset.filter : 'all';
+    filterButtons.forEach(item => item.classList.toggle('active', item === button));
+    renderProjects();
+  }));
+
+  projectGrid?.addEventListener('click', event => {
+    const button = event.target.closest('button[data-action]');
+    if (!button) return;
+    const project = projectsData.find(item => item.id === button.dataset.id);
+    if (!project) return;
+    if (button.dataset.action === 'delete-project') {
+      if (!window.confirm(`"${project.title}" 프로젝트를 삭제할까요?`)) return;
+      const previous = projectsData;
+      projectsData = projectsData.filter(item => item.id !== project.id);
+      if (!persist(KEYS.projects, projectsData)) projectsData = previous;
+      renderProjects();
+      return;
+    }
+    if (button.dataset.action === 'project-detail') {
+      const modal = document.getElementById('projectModal');
+      document.getElementById('modalTitle').textContent = project.title;
+      document.getElementById('modalMotive').textContent = project.motive || '기록된 내용이 없습니다.';
+      document.getElementById('modalProcess').textContent = project.process || '기록된 내용이 없습니다.';
+      document.getElementById('modalFeeling').textContent = project.feeling || '기록된 내용이 없습니다.';
+      if (modal) {
+        modal.dataset.returnFocus = 'true';
+        modal.classList.add('open');
+        modal.querySelector('.modal-close')?.focus();
+      }
+    }
+  });
+
+  document.querySelector('.modal-close')?.setAttribute('aria-label', '프로젝트 상세 닫기');
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape') {
+      const modal = document.getElementById('projectModal');
+      if (modal?.classList.contains('open')) {
+        modal.classList.remove('open');
+        projectGrid?.querySelector('.detail-button')?.focus();
+      }
+    }
+  });
+
+  const projectForm = document.getElementById('pf-project-form');
+  const imageInput = projectForm.elements.image;
+  const imagePreview = document.getElementById('pf-image-preview');
+  let selectedImage = '';
+  imageInput.addEventListener('change', () => {
+    selectedImage = '';
+    imagePreview.hidden = true;
+    const file = imageInput.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      showToast('이미지 파일만 선택할 수 있습니다.');
+      imageInput.value = '';
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      showToast('이미지는 5MB 이하만 선택할 수 있습니다.');
+      imageInput.value = '';
+      return;
+    }
+    const reader = new FileReader();
+    reader.onerror = () => showToast('이미지 파일을 읽지 못했습니다.');
+    reader.onload = () => {
+      if (typeof reader.result !== 'string') return;
+      const image = new Image();
+      image.onerror = () => showToast('이미지 파일을 표시할 수 없습니다.');
+      image.onload = () => {
+        const scale = Math.min(1, 640 / Math.max(image.naturalWidth, image.naturalHeight));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+        const context = canvas.getContext('2d');
+        if (!context) { showToast('이미지 미리보기를 만들지 못했습니다.'); return; }
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        selectedImage = canvas.toDataURL('image/jpeg', 0.72);
+        if (!isImage(selectedImage)) {
+          selectedImage = '';
+          showToast('축소한 이미지가 저장 한도를 넘었습니다.');
+          return;
+        }
+        imagePreview.src = selectedImage;
+        imagePreview.hidden = false;
+      };
+      image.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  projectForm.addEventListener('submit', event => {
+    event.preventDefault();
+    const data = new FormData(projectForm);
+    const item = {
+      id: `p-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
+      title: String(data.get('title') || '').trim(),
+      category: String(data.get('category') || 'other'),
+      summary: String(data.get('summary') || '').trim(),
+      tech: String(data.get('tech') || '').trim(),
+      motive: String(data.get('motive') || '').trim(),
+      process: String(data.get('process') || '').trim(),
+      feeling: String(data.get('feeling') || '').trim(),
+      image: selectedImage
+    };
+    if (!item.title || !item.summary || !item.tech) {
+      showToast('제목, 요약, 사용 기술을 입력해 주세요.');
+      return;
+    }
+    if (!validProjects([...projectsData, item])) {
+      showToast('입력 내용을 확인해 주세요. 프로젝트는 최대 100개까지 저장할 수 있습니다.');
+      return;
+    }
+    const previous = projectsData;
+    projectsData = [item, ...projectsData];
+    if (!persist(KEYS.projects, projectsData)) projectsData = previous;
+    else {
+      projectForm.reset();
+      selectedImage = '';
+      imagePreview.hidden = true;
+      activeFilter = 'all';
+      filterButtons.forEach(button => button.classList.toggle('active', button.dataset.filter === 'all'));
+      showToast('프로젝트를 추가했습니다.');
+    }
+    renderProjects();
+  });
+
+  const skillsSection = addExtraSection('skills', '핵심 역량 지표');
+  skillsSection.innerHTML += `
+    <p class="pf-muted">아래 수치는 조정 가능한 자기평가 예시입니다. 실제 경험과 근거에 맞게 수정해 주세요.</p>
+    <div id="pf-skills" class="pf-panel"></div>
+    <h3>진로 키워드</h3><div class="pf-chip-list">${KEYWORDS.map(word => `<span class="pf-chip">${escapeHtml(word)}</span>`).join('')}</div>`;
+  const skillsHost = document.getElementById('pf-skills');
+
+  function renderSkills() {
+    skillsHost.innerHTML = skillsData.map(skill => `
+      <label class="pf-meter-row">
+        <span>${escapeHtml(skill.label)}</span>
+        <span class="pf-inline"><span class="pf-meter" aria-hidden="true"><span style="width:${skill.value}%"></span></span><input type="range" min="0" max="100" step="1" value="${skill.value}" data-skill="${escapeHtml(skill.id)}" aria-label="${escapeHtml(skill.label)} 점수"></span>
+        <output>${skill.value}%</output>
+      </label>`).join('');
+  }
+  skillsHost.addEventListener('input', event => {
+    const input = event.target.closest('input[type="range"][data-skill]');
+    if (!input) return;
+    const index = skillsData.findIndex(skill => skill.id === input.dataset.skill);
+    if (index < 0) return;
+    const previous = skillsData;
+    skillsData = skillsData.map((skill, i) => i === index ? { ...skill, value: Number(input.value) } : skill);
+    const serialized = JSON.stringify(skillsData);
+    try {
+      localStorage.setItem(KEYS.skills, serialized);
+      input.closest('.pf-meter-row').querySelector('.pf-meter span').style.width = `${input.value}%`;
+      input.closest('.pf-meter-row').querySelector('output').textContent = `${input.value}%`;
+    } catch {
+      skillsData = previous;
+      input.value = String(previous[index].value);
+      showToast('역량 점수를 저장하지 못했습니다. 저장 공간을 확인해 주세요.');
+    }
+  });
+  renderSkills();
+
+  const interviewSection = addExtraSection('interview', '면접 대비 핵심 Q&A');
+  interviewSection.innerHTML += `
+    <p class="pf-muted">답변은 작성용 초안입니다. 실제 경험과 확인 가능한 사실만 남기고 수정하세요.</p>
+    <div id="pf-qa-list" class="pf-panel"></div>
+    <div class="pf-note"><strong>답변 구성 예시(가상 사례):</strong>
+      <p>예를 들어 급식 잔반 줄이기 웹앱을 탐구했다고 가정하면, 먼저 잔반 문제를 데이터로 확인하고 싶었습니다.<br>
+      입력 항목과 기록 방식을 설계한 뒤, 웹 화면에서 결과를 확인하는 방법을 구상했습니다.<br>
+      사용 과정에서 생길 수 있는 입력 오류와 데이터 해석의 한계를 점검하는 것이 중요하다고 배웠습니다.<br>
+      이 사례는 답변 구조를 보여주는 예시이며, 실제 수행한 프로젝트가 아니라면 본인 경험처럼 말하지 마세요.</p>
+    </div>`;
+  const qaHost = document.getElementById('pf-qa-list');
+
+  function renderQa() {
+    qaHost.innerHTML = qaData.map(item => `
+      <details class="pf-accordion">
+        <summary>${escapeHtml(item.question)}</summary>
+        <div class="pf-accordion-content">
+          <p>${escapeHtml(item.answer) || '<span class="pf-muted">답변을 작성해 주세요.</span>'}</p>
+          <label class="pf-field pf-no-print">내 답변 수정<textarea data-qa="${escapeHtml(item.id)}" maxlength="1500">${escapeHtml(item.answer)}</textarea></label>
+          <button type="button" class="pf-primary pf-no-print" data-action="save-qa" data-id="${escapeHtml(item.id)}">답변 저장</button>
+        </div>
+      </details>`).join('');
+  }
+  qaHost.addEventListener('click', event => {
+    const button = event.target.closest('[data-action="save-qa"]');
+    if (!button) return;
+    const textarea = qaHost.querySelector(`[data-qa="${CSS.escape(button.dataset.id)}"]`);
+    const value = textarea.value.trim();
+    if (!isText(value, 1500, true)) { showToast('답변은 1,500자 이내로 입력해 주세요.'); return; }
+    const previous = qaData;
+    qaData = qaData.map(item => item.id === button.dataset.id ? { ...item, answer: value } : item);
+    if (!persist(KEYS.qa, qaData)) { qaData = previous; return; }
+    renderQa();
+    showToast('답변을 저장했습니다.');
+  });
+  renderQa();
+
+  const growthSection = addExtraSection('growth-note', '시행착오와 성장 노트');
+  growthSection.innerHTML += `
+    <div class="pf-note">
+      <h3>기록을 위한 질문</h3>
+      <p><strong>겪었던 문제:</strong> 실제로 막혔던 상황과 재현 조건을 적어 보세요.</p>
+      <p><strong>해결 방법:</strong> 조사·실험한 방법과 선택 근거를 기록하세요.</p>
+      <p><strong>배운 점:</strong> 다음 탐구에서 바꿀 점을 적어 보세요.</p>
+      <p class="pf-muted">이 항목은 작성 가이드이며 실제 경험을 대신하지 않습니다.</p>
+    </div>`;
+
+  const readingSection = document.getElementById('reading');
+  const readingGrid = readingSection?.querySelector('.reading-grid');
+  const bookForm = document.createElement('details');
+  bookForm.className = 'pf-form pf-no-print';
+  bookForm.innerHTML = `
+    <summary>독서 기록 추가</summary>
+    <form id="pf-book-form" class="pf-form-grid" novalidate>
+      <label class="pf-field">책 제목<input name="title" maxlength="120" required></label>
+      <label class="pf-field">저자<input name="author" maxlength="100" required></label>
+      <label class="pf-field pf-field-full">진로와의 연결점<textarea name="connection" maxlength="1000" required></textarea></label>
+      <div class="pf-field-full"><button class="pf-primary" type="submit">독서 기록 추가</button></div>
+    </form>`;
+  readingSection?.append(bookForm);
+
+  function renderBooks() {
+    if (!readingGrid) return;
+    if (!booksData.length) {
+      readingGrid.innerHTML = '<div class="pf-empty" role="status">등록된 독서 기록이 없습니다. 실제 읽은 책을 추가해 주세요.</div>';
+    } else {
+      readingGrid.innerHTML = booksData.map(book => `
+        <article class="card pf-entry">
+          <div class="pf-entry-head"><h3>${escapeHtml(book.title)}</h3><button class="pf-danger pf-no-print" type="button" data-action="delete-book" data-id="${escapeHtml(book.id)}" aria-label="${escapeHtml(book.title)} 독서 기록 삭제">삭제</button></div>
+          <p><strong>저자:</strong> ${escapeHtml(book.author)}</p>
+          <p><strong>내 진로와의 연결점:</strong> ${escapeHtml(book.connection)}</p>
+        </article>`).join('');
+    }
+    updateKpis();
+  }
+  readingGrid?.addEventListener('click', event => {
+    const button = event.target.closest('[data-action="delete-book"]');
+    if (!button || !window.confirm('이 독서 기록을 삭제할까요?')) return;
+    const previous = booksData;
+    booksData = booksData.filter(book => book.id !== button.dataset.id);
+    if (!persist(KEYS.books, booksData)) booksData = previous;
+    renderBooks();
+  });
+  document.getElementById('pf-book-form').addEventListener('submit', event => {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const item = {
+      id: `b-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
+      title: String(data.get('title') || '').trim(),
+      author: String(data.get('author') || '').trim(),
+      connection: String(data.get('connection') || '').trim()
+    };
+    if (!validBooks([item, ...booksData])) { showToast('책 제목, 저자, 연결점을 확인해 주세요.'); return; }
+    const previous = booksData;
+    booksData = [item, ...booksData];
+    if (!persist(KEYS.books, booksData)) booksData = previous;
+    else { event.currentTarget.reset(); showToast('독서 기록을 추가했습니다.'); }
+    renderBooks();
+  });
+  renderBooks();
+
+  const activityTable = document.getElementById('activityTable');
+  const noActivity = document.createElement('p');
+  noActivity.className = 'pf-muted';
+  noActivity.setAttribute('role', 'status');
+  noActivity.textContent = '일치하는 활동 기록이 없습니다.';
+  noActivity.hidden = true;
+  activityTable?.after(noActivity);
+  document.getElementById('activitySearch')?.addEventListener('input', () => {
+    if (!activityTable) return;
+    const visibleRows = Array.from(activityTable.querySelectorAll('tbody tr')).some(row => getComputedStyle(row).display !== 'none');
+    noActivity.hidden = visibleRows;
+  });
+
+  const guestSection = addExtraSection('guestbook', '피드백 & 응원 한마디');
+  guestSection.innerHTML += `
+    <form id="pf-guest-form" class="pf-form pf-form-grid pf-no-print" novalidate>
+      <label class="pf-field">작성자(선택)<input name="author" maxlength="60" placeholder="익명"></label>
+      <label class="pf-field pf-field-full">내용<textarea name="message" maxlength="500" required></textarea></label>
+      <div class="pf-field-full"><button class="pf-primary" type="submit">응원 남기기</button><span class="pf-muted">이 브라우저에만 저장됩니다. 공개 기기에서는 개인정보를 입력하지 마세요.</span></div>
+    </form>
+    <div id="pf-guest-list" class="pf-panel" aria-live="polite"></div>`;
+  const guestHost = document.getElementById('pf-guest-list');
+
+  function renderGuestbook() {
+    if (!guestbookData.length) {
+      guestHost.innerHTML = '<p class="pf-muted">아직 등록된 응원이 없습니다.</p>';
+      return;
+    }
+    guestHost.innerHTML = guestbookData.map(item => `
+      <article class="pf-entry">
+        <div class="pf-entry-head"><strong>${escapeHtml(item.author)}</strong><button class="pf-danger pf-no-print" type="button" data-action="delete-guest" data-id="${escapeHtml(item.id)}" aria-label="${escapeHtml(item.author)}의 글 삭제">삭제</button></div>
+        <p>${escapeHtml(item.message)}</p>
+        <time class="pf-muted" datetime="${new Date(item.createdAt).toISOString()}">${new Date(item.createdAt).toLocaleString('ko-KR')}</time>
+      </article>`).join('');
+  }
+  document.getElementById('pf-guest-form').addEventListener('submit', event => {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const item = {
+      id: `g-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
+      author: String(data.get('author') || '').trim() || '익명',
+      message: String(data.get('message') || '').trim(),
+      createdAt: Date.now()
+    };
+    if (!validGuestbook([item, ...guestbookData])) {
+      showToast('내용을 입력해 주세요. 방명록은 최대 100개까지 저장할 수 있습니다.');
+      return;
+    }
+    const previous = guestbookData;
+    guestbookData = [item, ...guestbookData];
+    if (!persist(KEYS.guestbook, guestbookData)) guestbookData = previous;
+    else { event.currentTarget.reset(); showToast('응원 메시지를 저장했습니다.'); }
+    renderGuestbook();
+  });
+  guestHost.addEventListener('click', event => {
+    const button = event.target.closest('[data-action="delete-guest"]');
+    if (!button || !window.confirm('이 응원 메시지를 삭제할까요?')) return;
+    const previous = guestbookData;
+    guestbookData = guestbookData.filter(item => item.id !== button.dataset.id);
+    if (!persist(KEYS.guestbook, guestbookData)) guestbookData = previous;
+    renderGuestbook();
+  });
+  renderGuestbook();
+
+  const settingsSection = addExtraSection('portfolio-settings', '백업 및 설정');
+  settingsSection.innerHTML += `
+    <div class="pf-panel pf-no-print">
+      <div class="pf-inline">
+        <button type="button" class="pf-primary" id="pf-export">백업 내보내기</button>
+        <label class="pf-inline">백업 불러오기<input type="file" id="pf-import" accept=".json,application/json" aria-label="JSON 백업 파일 선택"></label>
+        <button type="button" class="pf-danger" id="pf-reset">샘플 데이터로 초기화</button>
+        <button type="button" id="pf-print" title="인쇄 대화상자에서 PDF로 저장할 수 있습니다.">🖨️ 포트폴리오 PDF 저장</button>
+      </div>
+      <p class="pf-muted">백업 파일에는 프로젝트, 독서, 역량, Q&A 답변, 방명록이 포함됩니다. 파일을 안전한 곳에 보관하고 개인정보는 담지 마세요. 이 브라우저의 localStorage에 저장된 데이터는 기기 간 자동 동기화되지 않습니다.</p>
+      <p id="pf-print-help" class="pf-muted">인쇄 대화상자에서 프린터 대신 “PDF로 저장”을 선택하세요.</p>
+    </div>
+    <div class="pf-guide pf-panel">
+      <h3>작업 안내</h3>
+      <details><summary>VS Code 편집 방법</summary><p>Ctrl+F로 <code>console.log</code>를 찾아 확인하고, 디버깅에 불필요한 로그를 정리하세요. 문서 전체 포맷팅은 Shift+Alt+F입니다. 정리 전에는 필요한 디버그 정보인지 확인하세요.</p></details>
+      <details><summary>1분 포트폴리오 소개 초안</summary><p>안녕하세요. 데이터와 코딩으로 사회 문제를 구체적으로 살펴보는 데 관심이 있는 학생입니다.<br>이 포트폴리오에는 진로 탐색, 프로젝트 예시, 독서와 활동 기록을 정리했습니다.<br>프로젝트를 통해 문제를 작은 단계로 나누고, 결과를 확인하는 과정을 배우고자 합니다.<br>실제 경험과 배운 점을 계속 기록해 관심 분야를 더 깊이 탐구하겠습니다.</p><p class="pf-muted">실제 활동을 소개하는 부분은 본인의 사실에 맞게 바꿔 주세요.</p></details>
+      <details><summary>GitHub Pages 공개 4단계</summary><ol><li>파일 이름을 index.html로 정리하고 GitHub 저장소에 올립니다.</li><li>저장소 Settings에서 Pages를 엽니다.</li><li>배포할 브랜치와 폴더를 선택해 저장합니다.</li><li>게시 상태가 완료되면 표시된 주소를 확인합니다. 사용자 주소 형식은 https://아이디.github.io 이며 저장소 설정에 따라 달라질 수 있습니다.</li></ol></details>
+      <details><summary>공개 전 개인정보 점검</summary><p>집 주소·개인 전화번호, 생년월일·학번 등 신원 식별 정보, 비밀번호·접근 토큰은 공개하지 마세요. 연락처는 전용 이메일 주소나 공개용 연락 폼을 사용하고, 계정 보안과 보호자·학교 지침을 확인하세요.</p></details>
+      <details><summary>README.md 요약</summary><pre># 진로·탐구 포트폴리오
+- 프로젝트 예시와 카테고리 필터, 상세 모달을 제공합니다.
+- 독서 기록과 핵심 역량 지표를 직접 관리할 수 있습니다.
+- 면접 Q&A 초안과 성장 기록 작성 안내를 담았습니다.
+- 검색, 다크모드, 모바일 화면, 인쇄/PDF 저장을 지원합니다.
+- 사용자 수정 데이터는 브라우저에 저장하고 JSON 백업·복원을 지원합니다.
+- 공개 전 사실 확인과 개인정보 보호를 권장합니다.</pre></details>
+      <details><summary>자기소개 3문장 초안</summary><p>저는 데이터와 코딩으로 사회 문제를 구체적으로 분석하는 방법에 관심이 있습니다. 문제를 작은 질문으로 나누고, 자료와 구현을 통해 근거를 확인하는 탐구 역량을 키우고 싶습니다. 앞으로 실제 활동과 배운 점을 꾸준히 기록하며 관심 분야와 전공의 연결을 넓혀 가겠습니다.</p><p class="pf-muted">기존 소개에 있는 관심과 목표만 반영한 초안입니다. 본인의 경험을 덧붙일 때는 사실에 맞게 작성하세요.</p></details>
+    </div>`;
+
+  const backupKeys = Object.values(KEYS);
+  const currentState = () => ({
+    projects: projectsData, books: booksData, skills: skillsData, qa: qaData, guestbook: guestbookData
+  });
+
+  function validateBackup(value) {
+    return value && typeof value === 'object' && value.version === 1 &&
+      validProjects(value.projects) && validBooks(value.books) &&
+      validSkills(value.skills) && validQa(value.qa) && validGuestbook(value.guestbook);
+  }
+  function writeAll(next) {
+    const mapping = [
+      [KEYS.projects, next.projects], [KEYS.books, next.books],
+      [KEYS.skills, next.skills], [KEYS.qa, next.qa], [KEYS.guestbook, next.guestbook]
+    ];
+    const previous = mapping.map(([key]) => {
+      try { return [key, localStorage.getItem(key)]; } catch { return [key, null]; }
+    });
+    try {
+      mapping.forEach(([key, value]) => {
+        const serialized = JSON.stringify(value);
+        if (serialized.length > 700000) throw new DOMException('저장 데이터가 너무 큽니다.', 'QuotaExceededError');
+        localStorage.setItem(key, serialized);
+      });
+      return true;
+    } catch {
+      previous.forEach(([key, raw]) => {
+        try {
+          if (raw === null) localStorage.removeItem(key);
+          else localStorage.setItem(key, raw);
+        } catch { /* 브라우저가 쓰기를 거부하면 복구할 수 없습니다. */ }
+      });
+      showToast('저장 공간이 부족하거나 브라우저 저장이 차단되어 작업을 완료하지 못했습니다.');
+      return false;
+    }
+  }
+  function applyState(next) {
+    projectsData = next.projects;
+    booksData = next.books;
+    skillsData = next.skills;
+    qaData = next.qa;
+    guestbookData = next.guestbook;
+    renderProjects();
+    renderBooks();
+    renderSkills();
+    renderQa();
+    renderGuestbook();
+  }
+
+  document.getElementById('pf-export').addEventListener('click', () => {
+    try {
+      const backup = { version: 1, exportedAt: new Date().toISOString(), ...currentState() };
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'my_portfolio_backup.json';
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('백업 파일을 다운로드했습니다.');
+    } catch {
+      showToast('백업 파일을 만들지 못했습니다.');
+    }
+  });
+
+  const importInput = document.getElementById('pf-import');
+  importInput.addEventListener('change', () => {
+    const file = importInput.files?.[0];
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      showToast('백업 파일은 2MB 이하만 불러올 수 있습니다.');
+      importInput.value = '';
+      return;
+    }
+    const reader = new FileReader();
+    reader.onerror = () => {
+      showToast('백업 파일을 읽지 못했습니다.');
+      importInput.value = '';
+    };
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result));
+        if (!validateBackup(parsed)) throw new Error('backup schema');
+        const next = {
+          projects: parsed.projects,
+          books: parsed.books,
+          skills: parsed.skills,
+          qa: parsed.qa,
+          guestbook: parsed.guestbook
+        };
+        if (writeAll(next)) {
+          applyState(next);
+          showToast('백업 데이터를 복원했습니다.');
+        }
+      } catch {
+        showToast('잘못된 JSON이거나 지원하지 않는 백업 형식입니다. 기존 데이터는 변경되지 않았습니다.');
+      } finally {
+        importInput.value = '';
+      }
+    };
+    reader.readAsText(file);
+  });
+
+  const resetButton = document.getElementById('pf-reset');
+  let resetArmed = false;
+  let resetTimer;
+  resetButton.addEventListener('click', () => {
+    if (!resetArmed) {
+      resetArmed = true;
+      resetButton.textContent = '한 번 더 누르면 초기화됩니다';
+      showToast('한 번 더 누르면 예시 데이터로 초기화됩니다. 취소하려면 기다리세요.');
+      clearTimeout(resetTimer);
+      resetTimer = setTimeout(() => {
+        resetArmed = false;
+        resetButton.textContent = '샘플 데이터로 초기화';
+      }, 5000);
+      return;
+    }
+    clearTimeout(resetTimer);
+    resetArmed = false;
+    resetButton.textContent = '샘플 데이터로 초기화';
+    const next = {
+      projects: initialProjects.map(item => ({ ...item })),
+      books: [],
+      skills: SKILL_DEFAULTS.map(item => ({ ...item })),
+      qa: QA_DEFAULTS.map(item => ({ ...item })),
+      guestbook: []
+    };
+    if (writeAll(next)) {
+      applyState(next);
+      showToast('예시 프로젝트와 기본 역량·Q&A로 초기화했습니다.');
+    }
+  });
+
+  document.getElementById('pf-print').addEventListener('click', () => window.print());
+
+  const progress = document.createElement('div');
+  progress.id = 'pf-progress';
+  progress.setAttribute('role', 'progressbar');
+  progress.setAttribute('aria-label', '페이지 읽기 진행률');
+  progress.setAttribute('aria-valuemin', '0');
+  progress.setAttribute('aria-valuemax', '100');
+  document.body.prepend(progress);
+  function updateProgress() {
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    const percent = max > 0 ? Math.min(100, Math.max(0, window.scrollY / max * 100)) : 0;
+    progress.style.width = `${percent}%`;
+    progress.setAttribute('aria-valuenow', String(Math.round(percent)));
+  }
+  window.addEventListener('scroll', updateProgress, { passive: true });
+  window.addEventListener('resize', updateProgress);
+  updateProgress();
+
+  const revealSections = document.querySelectorAll('main section');
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver(entries => entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('pf-visible');
+        observer.unobserve(entry.target);
+      }
+    }), { threshold: 0.08 });
+    revealSections.forEach(section => {
+      section.classList.add('pf-reveal');
+      observer.observe(section);
+    });
+  } else {
+    revealSections.forEach(section => section.classList.add('pf-visible'));
+  }
+
+  document.querySelectorAll('button').forEach(button => {
+    if (!button.hasAttribute('aria-label') && /^[×✕↑☰]$/.test(button.textContent.trim())) {
+      const labels = { '×': '삭제', '✕': '닫기', '↑': '맨 위로', '☰': '메뉴 열기' };
+      button.setAttribute('aria-label', labels[button.textContent.trim()]);
+    }
+  });
+
+  document.getElementById('projects')?.classList.add('pf-extra');
+  document.getElementById('reading')?.classList.add('pf-extra');
+  renderProjects();
+  updateKpis();
+  if ([projectRead, bookRead, skillRead, qaRead, guestRead].some(result => result.issue)) {
+    showToast('일부 저장 데이터가 형식에 맞지 않아 안전한 기본값으로 표시했습니다. 백업을 확인해 주세요.');
+  }
+})();
+</script>
+
 </body>
 </html>
