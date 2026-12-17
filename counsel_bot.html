@@ -1,0 +1,930 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>진로 상담실</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: Pretendard, "Malgun Gothic", system-ui, sans-serif;
+      color: #242a3b;
+      background: #f4f6fb;
+      font-synthesis: none;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      background:
+        radial-gradient(circle at 8% 0%, #e8eaff 0, transparent 30rem),
+        #f4f6fb;
+    }
+
+    button, input, textarea, select { font: inherit; }
+    button { cursor: pointer; }
+    button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+      outline: 3px solid #a9a0ff;
+      outline-offset: 2px;
+    }
+
+    .page { width: min(1180px, 100%); margin: 0 auto; padding: 38px 24px; }
+    .header { margin-bottom: 24px; }
+    .eyebrow { color: #7568d8; font-size: 12px; font-weight: 800; letter-spacing: .14em; }
+    h1 { margin: 7px 0 5px; font-size: clamp(26px, 4vw, 36px); letter-spacing: -.05em; }
+    .subtitle { margin: 0; color: #7d8499; font-size: 14px; }
+    .layout { display: grid; grid-template-columns: minmax(280px, 350px) minmax(0, 1fr); gap: 20px; align-items: stretch; }
+    .panel {
+      min-width: 0;
+      border: 1px solid #e8eaf2;
+      border-radius: 20px;
+      background: #fff;
+      box-shadow: 0 12px 32px #343b5b0c;
+    }
+
+    .profile-panel { padding: 24px; }
+    .panel-title { margin: 0; font-size: 19px; letter-spacing: -.04em; }
+    .panel-description { margin: 7px 0 22px; color: #858ba0; font-size: 13px; line-height: 1.6; }
+    .field { margin-bottom: 16px; }
+    .field label { display: block; margin-bottom: 7px; color: #4b5268; font-size: 13px; font-weight: 700; }
+    .student-id-row { display: flex; gap: 8px; }
+    .student-id-row input { min-width: 0; flex: 1; }
+    .lookup-button { min-width: 68px; }
+    .field input, .field textarea, .composer textarea {
+      width: 100%;
+      border: 1px solid #e2e5ef;
+      border-radius: 12px;
+      background: #fbfcff;
+      color: #242a3b;
+      padding: 11px 12px;
+      transition: border-color .15s, background .15s;
+    }
+
+    .field input:focus, .field textarea:focus, .composer textarea:focus {
+      border-color: #968be9;
+      background: #fff;
+      outline: none;
+    }
+
+    .field input { height: 44px; }
+    .field textarea { min-height: 82px; resize: vertical; line-height: 1.55; }
+    .primary, .secondary {
+      min-height: 44px;
+      border: 0;
+      border-radius: 12px;
+      padding: 0 16px;
+      font-weight: 750;
+      transition: background .15s, transform .15s;
+    }
+
+    button:not(:disabled) { transition: background .16s, color .16s, transform .16s, box-shadow .16s; }
+    button:not(:disabled):hover { transform: translateY(-1px); }
+    button:not(:disabled):active { transform: translateY(0); }
+    .primary { background: #7164dc; color: #fff; }
+    .primary:hover { background: #6053ca; box-shadow: 0 5px 14px #7164dc33; }
+    .secondary { background: #f0effb; color: #6358bd; }
+    .secondary:hover { background: #e8e6fa; }
+    button:disabled { cursor: wait; opacity: .65; }
+    .save-button { width: 100%; margin-top: 2px; }
+    .profile-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 4px; }
+    .status { min-height: 20px; margin: 10px 0 0; color: #737b91; font-size: 12px; }
+    .status.error { color: #c33f58; }
+    .status.success { color: #32816b; }
+
+    .chat-panel { display: flex; min-height: 690px; flex-direction: column; padding: 24px; }
+    .chat-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .record-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+    .download-button, .clear-button { min-height: 38px; padding: 0 12px; font-size: 12px; }
+    .clear-button { background: #fff2f3; color: #a9465a; }
+    .clear-button:hover { background: #ffe8eb; }
+    .student-badge { display: inline-flex; align-items: center; gap: 6px; margin-top: 9px; color: #675bbf; font-size: 12px; font-weight: 700; }
+    .student-badge::before { width: 7px; height: 7px; border-radius: 50%; background: #7bc5a8; content: ""; }
+    .messages {
+      display: flex;
+      min-height: 340px;
+      max-height: 55vh;
+      flex: 1;
+      flex-direction: column;
+      gap: 14px;
+      overflow-y: auto;
+      margin: 20px 0;
+      padding: 18px;
+      border: 1px solid #eef0f6;
+      border-radius: 16px;
+      background: #fafbfe;
+      scroll-behavior: smooth;
+    }
+
+    .message { max-width: min(85%, 620px); }
+    .message.user { align-self: flex-end; }
+    .message.assistant, .message.notice { align-self: flex-start; }
+    .message-label { margin: 0 0 5px 3px; color: #858ba0; font-size: 11px; }
+    .bubble {
+      border-radius: 15px;
+      padding: 11px 14px;
+      background: #fff;
+      color: #343a4d;
+      font-size: 14px;
+      line-height: 1.65;
+      overflow-wrap: anywhere;
+      white-space: pre-wrap;
+      box-shadow: 0 2px 8px #343b5b0a;
+    }
+
+    .bubble p { margin: 0 0 10px; }
+    .bubble p:last-child { margin-bottom: 0; }
+    .bubble ul, .bubble ol { margin: 5px 0 10px; padding-left: 22px; }
+    .bubble li { margin: 3px 0; }
+    .message.user .bubble { border-bottom-right-radius: 5px; background: #7164dc; color: #fff; }
+    .message.assistant .bubble { border-bottom-left-radius: 5px; }
+    .message.notice .bubble { background: #fff5f5; color: #b63d53; }
+    .message-time { margin: 5px 3px 0; color: #a0a5b4; font-size: 10px; }
+    .quick-area { margin-bottom: 14px; }
+    .quick-label { margin: 0 0 9px; color: #616980; font-size: 12px; font-weight: 700; }
+    .quick-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+    .quick-button { min-height: 36px; border: 1px solid #e4e2f5; border-radius: 99px; padding: 0 13px; background: #fff; color: #6358bd; font-size: 12px; font-weight: 700; }
+    .quick-button:hover { background: #f4f2ff; }
+    .composer { display: flex; align-items: flex-end; gap: 10px; }
+    .composer textarea { min-height: 48px; max-height: 140px; resize: vertical; line-height: 1.5; }
+    .send-button { min-width: 78px; height: 48px; }
+    .loading { display: inline-flex; align-items: center; gap: 8px; color: #777e93; font-size: 12px; }
+    .spinner { width: 14px; height: 14px; border: 2px solid #dedbf8; border-top-color: #7164dc; border-radius: 50%; animation: spin .75s linear infinite; }
+    .analysis-panel { margin-top: 20px; padding: 24px; }
+    .analysis-header { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+    .analysis-description { margin: 7px 0 0; color: #858ba0; font-size: 13px; line-height: 1.6; }
+    .analysis-empty { margin: 18px 0 0; border: 1px dashed #dedcf0; border-radius: 14px; padding: 18px; background: #fafaff; color: #777e93; font-size: 13px; line-height: 1.65; }
+    .analysis-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }
+    .analysis-item { min-width: 0; border: 1px solid #ecebf5; border-radius: 14px; padding: 16px; background: linear-gradient(145deg, #fff, #fbfaff); }
+    .analysis-item h3 { margin: 0 0 8px; color: #5f55ad; font-size: 13px; }
+    .analysis-item p { margin: 0; color: #51586d; font-size: 13px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .analysis-note { margin: 14px 0 0; color: #858ba0; font-size: 11px; line-height: 1.6; }
+    .loading.inline { margin-top: 14px; }
+    [hidden] { display: none !important; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    @media (max-width: 1000px) {
+      .layout { grid-template-columns: minmax(275px, .75fr) minmax(0, 1.25fr); gap: 14px; }
+      .profile-panel, .chat-panel, .analysis-panel { padding: 20px; }
+      .analysis-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 800px) {
+      .page { padding: 26px 16px; }
+      .layout { grid-template-columns: 1fr; }
+      .chat-panel { min-height: 600px; }
+      .messages { max-height: 52vh; }
+      .analysis-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 480px) {
+      .profile-panel, .chat-panel { padding: 18px; }
+      .chat-heading, .analysis-header { align-items: flex-start; flex-direction: column; }
+      .record-actions { justify-content: flex-start; }
+      .download-button, .clear-button { height: auto; padding: 8px 10px; line-height: 1.4; }
+      .messages { padding: 12px; }
+      .message { max-width: 94%; }
+      .composer { align-items: stretch; }
+      .send-button { min-width: 66px; padding: 0 11px; }
+      .analysis-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="header">
+      <div class="eyebrow">MY CAREER COUNSELING</div>
+      <h1>나를 알아가는 진로 상담실</h1>
+      <p class="subtitle">관심과 고민을 정리하고, 다음 한 걸음을 함께 찾아봐요.</p>
+    </header>
+
+    <div class="layout">
+      <aside class="panel profile-panel" aria-labelledby="profile-title">
+        <h2 class="panel-title" id="profile-title">나의 프로필</h2>
+        <p class="panel-description">학번을 조회해 저장된 프로필과 상담 기록을 불러오세요.</p>
+        <div class="field">
+          <label for="student-id">학번</label>
+          <div class="student-id-row">
+            <input id="student-id" type="text" inputmode="numeric" autocomplete="off" placeholder="예: 10101">
+            <button class="secondary lookup-button" id="lookup-student" type="button">조회</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="student-name">이름</label>
+          <input id="student-name" type="text" autocomplete="name" placeholder="이름을 입력하세요">
+        </div>
+        <p class="status" id="student-status" role="status" aria-live="polite">학번과 이름을 입력하고 조회해 주세요.</p>
+        <form id="profile-form">
+          <div class="field">
+            <label for="grade">학년</label>
+            <input id="grade" name="grade" type="text" placeholder="예: 2학년">
+          </div>
+          <div class="field">
+            <label for="school">학교</label>
+            <input id="school" name="school" type="text" placeholder="학교명을 입력하세요">
+          </div>
+          <div class="field">
+            <label for="interests">관심 과목</label>
+            <input id="interests" name="interests" type="text" placeholder="예: 생명과학, 정보">
+          </div>
+          <div class="field">
+            <label for="hobbies">취미 및 관심 분야</label>
+            <textarea id="hobbies" name="hobbies" placeholder="좋아하는 활동이나 더 알아보고 싶은 분야를 적어주세요."></textarea>
+          </div>
+          <div class="field">
+            <label for="career">희망 직업</label>
+            <input id="career" name="career" type="text" placeholder="예: 데이터 분석가">
+          </div>
+          <div class="field">
+            <label for="department">희망 학과</label>
+            <input id="department" name="department" type="text" placeholder="예: 컴퓨터공학과">
+          </div>
+          <div class="field">
+            <label for="strengths">강점 과목</label>
+            <input id="strengths" name="strengths" type="text" placeholder="예: 수학, 정보">
+          </div>
+          <div class="field">
+            <label for="activities">세특 / 동아리 키워드</label>
+            <textarea id="activities" name="activities" placeholder="관심 주제, 탐구 활동, 동아리 경험 등을 적어주세요."></textarea>
+          </div>
+          <div class="field">
+            <label for="concern">진로 고민</label>
+            <textarea id="concern" name="concern" placeholder="진로, 과목 선택, 학교생활에서 고민되는 점을 적어주세요."></textarea>
+          </div>
+          <div class="profile-actions">
+            <button class="secondary" id="edit-profile" type="button" disabled>프로필 수정</button>
+            <button class="primary" id="save-profile" type="button" disabled>변경사항 저장</button>
+          </div>
+          <p class="status" id="profile-status" role="status" aria-live="polite"></p>
+        </form>
+      </aside>
+
+      <section class="panel chat-panel" aria-labelledby="chat-title">
+        <div class="chat-heading">
+          <div>
+            <h2 class="panel-title" id="chat-title">상담 대화</h2>
+            <p class="panel-description">편하게 질문을 남겨주세요.</p>
+            <span class="student-badge" id="student-badge" hidden></span>
+          </div>
+          <div class="record-actions">
+            <button class="secondary download-button" id="download-history" type="button" disabled>상담 기록 TXT 저장</button>
+            <button class="secondary clear-button" id="clear-history" type="button" disabled>상담 기록 삭제</button>
+          </div>
+        </div>
+
+        <div class="messages" id="messages" role="log" aria-live="polite" aria-relevant="additions"></div>
+        <div class="loading" id="loading" role="status" aria-live="polite" hidden>
+          <span class="spinner" aria-hidden="true"></span>
+          답변을 준비하고 있어요
+        </div>
+
+        <div class="quick-area">
+          <p class="quick-label">빠른 질문</p>
+          <div class="quick-buttons">
+            <button class="quick-button" type="button" data-question="나에게 적합한 직업을 추천하고 그 이유를 알려줘." disabled>직업 추천</button>
+            <button class="quick-button" type="button" data-question="전기전자공학과에 진학하려면 무엇을 준비해야 할까?" disabled>전기전자공학과 준비</button>
+            <button class="quick-button" type="button" data-question="내 관심 분야와 관련된 학과를 알려줘." disabled>관련 학과 찾기</button>
+            <button class="quick-button" type="button" data-question="고등학생 때 해볼 만한 진로 탐구 활동을 추천해줘." disabled>진로 탐구 활동</button>
+            <button class="quick-button" type="button" data-question="나의 진로 고민을 분석하고 실천 가능한 다음 단계를 제안해줘." disabled>진로 고민 분석</button>
+          </div>
+        </div>
+
+        <form class="composer" id="chat-form">
+          <label for="question" hidden>상담 질문</label>
+          <textarea id="question" name="question" rows="2" placeholder="학번 조회 후 질문을 입력하세요." required disabled></textarea>
+          <button class="primary send-button" id="send-button" type="submit" disabled>전송</button>
+        </form>
+        <p class="status error" id="chat-status" role="status" aria-live="polite"></p>
+      </section>
+    </div>
+
+    <section class="panel analysis-panel" aria-labelledby="analysis-title">
+      <div class="analysis-header">
+        <div>
+          <h2 class="panel-title" id="analysis-title">나의 진로 분석</h2>
+          <p class="analysis-description">저장한 프로필을 바탕으로 AI가 진로 탐색 방향을 정리합니다.</p>
+        </div>
+        <button class="primary" id="analyze-career" type="button" disabled>프로필로 진로 분석</button>
+      </div>
+      <p class="analysis-empty" id="analysis-empty">학번 조회 후 버튼을 누르면 실제 AI 분석을 요청합니다. 분석 전에는 결과를 표시하지 않습니다.</p>
+      <div class="loading inline" id="analysis-loading" role="status" aria-live="polite" hidden>
+        <span class="spinner" aria-hidden="true"></span>
+        프로필을 분석하고 있어요
+      </div>
+      <div class="analysis-grid" id="analysis-results" hidden>
+        <article class="analysis-item"><h3>주요 관심 분야</h3><p data-analysis="interests"></p></article>
+        <article class="analysis-item"><h3>적합한 직업 분야</h3><p data-analysis="career_fields"></p></article>
+        <article class="analysis-item"><h3>관련 대학 학과</h3><p data-analysis="departments"></p></article>
+        <article class="analysis-item"><h3>필요 역량과 과목</h3><p data-analysis="skills_subjects"></p></article>
+        <article class="analysis-item"><h3>고등학교 준비 활동</h3><p data-analysis="activities"></p></article>
+      </div>
+      <p class="analysis-note">AI 분석은 입력한 정보에 기반한 진로 탐색 참고자료이며, 적성이나 입시 결과를 보장하지 않습니다.</p>
+      <p class="status" id="analysis-status" role="status" aria-live="polite"></p>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      const PROFILE_FIELDS = [
+        "grade", "school", "interests", "hobbies", "career",
+        "department", "strengths", "activities", "concern"
+      ];
+      const LAST_STUDENT_KEY = "careerCounsel.lastStudentId";
+      const STORAGE_PREFIX = "careerCounsel.student.";
+      const studentIdInput = document.getElementById("student-id");
+      const studentNameInput = document.getElementById("student-name");
+      const lookupButton = document.getElementById("lookup-student");
+      const studentStatus = document.getElementById("student-status");
+      const profileForm = document.getElementById("profile-form");
+      const profileStatus = document.getElementById("profile-status");
+      const profileFields = PROFILE_FIELDS.map(key => profileForm.elements.namedItem(key));
+      const editProfileButton = document.getElementById("edit-profile");
+      const saveProfileButton = document.getElementById("save-profile");
+      const chatForm = document.getElementById("chat-form");
+      const questionInput = document.getElementById("question");
+      const messages = document.getElementById("messages");
+      const loading = document.getElementById("loading");
+      const sendButton = document.getElementById("send-button");
+      const chatStatus = document.getElementById("chat-status");
+      const downloadButton = document.getElementById("download-history");
+      const clearHistoryButton = document.getElementById("clear-history");
+      const analysisButton = document.getElementById("analyze-career");
+      const analysisLoading = document.getElementById("analysis-loading");
+      const analysisEmpty = document.getElementById("analysis-empty");
+      const analysisResults = document.getElementById("analysis-results");
+      const analysisStatus = document.getElementById("analysis-status");
+      const studentBadge = document.getElementById("student-badge");
+      const historyEntries = [];
+      let activeStudentId = "";
+      let displayedStudentId = "";
+      let savedStudentName = "";
+      let isSending = false;
+      let isAnalyzing = false;
+      let isClearingHistory = false;
+      let isSavingProfile = false;
+      let isLookingUp = false;
+      let isProfileEditing = true;
+      let profileDirty = false;
+
+      async function requestJson(url, options) {
+        const response = await fetch(url, options);
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data.error || `요청에 실패했어요 (${response.status})`);
+        }
+        return data;
+      }
+
+      function setStatus(element, message, state = "") {
+        element.textContent = message;
+        element.classList.toggle("error", state === "error");
+        element.classList.toggle("success", state === "success");
+      }
+
+      function appendFormattedAnswer(element, text) {
+        let paragraph = [];
+        let list = null;
+        let listType = "";
+
+        function flushParagraph() {
+          if (!paragraph.length) return;
+          const block = document.createElement("p");
+          block.textContent = paragraph.join("\n");
+          element.append(block);
+          paragraph = [];
+        }
+
+        function flushList() {
+          if (list) element.append(list);
+          list = null;
+          listType = "";
+        }
+
+        for (const line of String(text).replace(/\r/g, "").split("\n")) {
+          const unordered = line.match(/^\s*[-*•]\s+(.*)$/);
+          const ordered = line.match(/^\s*\d+[.)]\s+(.*)$/);
+          const match = unordered || ordered;
+          if (match) {
+            flushParagraph();
+            const nextType = unordered ? "ul" : "ol";
+            if (listType !== nextType) {
+              flushList();
+              list = document.createElement(nextType);
+              listType = nextType;
+            }
+            const item = document.createElement("li");
+            item.textContent = match[1];
+            list.append(item);
+          } else if (!line.trim()) {
+            flushParagraph();
+            flushList();
+          } else {
+            flushList();
+            paragraph.push(line);
+          }
+        }
+        flushParagraph();
+        flushList();
+      }
+
+      function addMessage(role, text, timestamp = "") {
+        const item = document.createElement("article");
+        item.className = `message ${role}`;
+        const label = document.createElement("p");
+        label.className = "message-label";
+        label.textContent = role === "user" ? "나" : role === "notice" ? "안내" : "상담 도우미";
+        const bubble = document.createElement("div");
+        bubble.className = "bubble";
+        if (role === "assistant") appendFormattedAnswer(bubble, text);
+        else bubble.textContent = text;
+        item.append(label, bubble);
+        if (timestamp) {
+          const time = document.createElement("p");
+          time.className = "message-time";
+          time.textContent = timestamp;
+          item.append(time);
+        }
+        messages.append(item);
+        messages.scrollTop = messages.scrollHeight;
+      }
+
+      function renderHistory(emptyText = "아직 상담 기록이 없습니다. 질문을 보내면 이곳에 표시됩니다.") {
+        messages.replaceChildren();
+        for (const entry of historyEntries) {
+          addMessage("user", entry.question, entry.timestamp || "");
+          addMessage("assistant", entry.answer, entry.timestamp || "");
+        }
+        if (!historyEntries.length) addMessage("assistant", emptyText);
+      }
+
+      function setStudentReady(ready) {
+        questionInput.disabled = !ready;
+        sendButton.disabled = !ready || isSending;
+        downloadButton.disabled = !ready;
+        clearHistoryButton.disabled = !ready || isClearingHistory || isAnalyzing || isSending;
+        analysisButton.disabled = !ready || isAnalyzing || isClearingHistory || isSending;
+        document.querySelectorAll(".quick-button").forEach(button => {
+          button.disabled = !ready || isSending;
+        });
+      }
+
+      function setProfileEditing(editable) {
+        isProfileEditing = editable;
+        const busy = isSending || isAnalyzing || isClearingHistory || isSavingProfile || isLookingUp;
+        profileFields.forEach(field => {
+          field.disabled = !editable || isSavingProfile;
+        });
+        studentIdInput.disabled = busy;
+        studentNameInput.disabled = busy || (Boolean(activeStudentId) && !editable);
+        editProfileButton.disabled = !activeStudentId || editable || busy;
+        saveProfileButton.disabled = !activeStudentId || !editable || busy;
+      }
+
+      function collectProfile() {
+        return Object.fromEntries(
+          PROFILE_FIELDS.map(key => [
+            key,
+            profileForm.elements.namedItem(key).value.trim()
+          ])
+        );
+      }
+
+      function hasMissingProfile(profile) {
+        return PROFILE_FIELDS.some(key =>
+          typeof profile[key] !== "string" || !profile[key].trim()
+        );
+      }
+
+      function applyProfile(profile) {
+        const values = profile && typeof profile === "object" ? profile : {};
+        for (const key of PROFILE_FIELDS) {
+          const field = profileForm.elements.namedItem(key);
+          field.value = typeof values[key] === "string" ? values[key] : "";
+        }
+      }
+
+      function cacheKey(studentId) {
+        return STORAGE_PREFIX + studentId;
+      }
+
+      function readLocalState(studentId) {
+        try {
+          const serialized = localStorage.getItem(cacheKey(studentId));
+          if (!serialized) return null;
+          const state = JSON.parse(serialized);
+          return state && state.student_id === studentId ? state : null;
+        } catch (error) {
+          setStatus(studentStatus, `브라우저 저장 정보를 읽지 못했어요: ${error.message}`, "error");
+          return null;
+        }
+      }
+
+      function saveLocalState() {
+        if (!activeStudentId || studentIdInput.value.trim() !== activeStudentId) return;
+        const state = {
+          student_id: activeStudentId,
+          name: savedStudentName || studentNameInput.value.trim(),
+          profile: collectProfile(),
+          history: historyEntries,
+          dirty: profileDirty
+        };
+        try {
+          localStorage.setItem(cacheKey(activeStudentId), JSON.stringify(state));
+          localStorage.setItem(LAST_STUDENT_KEY, activeStudentId);
+        } catch (error) {
+          setStatus(profileStatus, `브라우저에 저장하지 못했어요: ${error.message}`, "error");
+        }
+      }
+
+      function clearAnalysis(message = "학번 조회 후 버튼을 누르면 실제 AI 분석을 요청합니다. 분석 전에는 결과를 표시하지 않습니다.") {
+        analysisResults.hidden = true;
+        analysisEmpty.hidden = false;
+        analysisEmpty.textContent = message;
+        analysisStatus.textContent = "";
+        analysisResults.querySelectorAll("[data-analysis]").forEach(item => {
+          item.textContent = "";
+        });
+      }
+
+      function resetForDifferentStudent() {
+        activeStudentId = "";
+        displayedStudentId = "";
+        savedStudentName = "";
+        profileDirty = false;
+        historyEntries.length = 0;
+        studentNameInput.value = "";
+        applyProfile({});
+        studentBadge.hidden = true;
+        messages.replaceChildren();
+        addMessage("assistant", "새 학생의 학번과 이름을 조회해 상담 기록을 불러오세요.");
+        setProfileEditing(true);
+        setStudentReady(false);
+        setStatus(studentStatus, "다른 학번을 조회해 주세요.");
+        setStatus(profileStatus, "");
+        setStatus(chatStatus, "");
+        clearAnalysis();
+      }
+
+      async function lookupStudent() {
+        const studentId = studentIdInput.value.trim();
+        const name = studentNameInput.value.trim();
+        if (!studentId || !name) {
+          setStatus(studentStatus, "학번과 이름을 모두 입력해 주세요.", "error");
+          return;
+        }
+        if (isSending || isAnalyzing || isClearingHistory) {
+          setStatus(studentStatus, "진행 중인 작업이 끝난 뒤 조회해 주세요.", "error");
+          return;
+        }
+
+        isLookingUp = true;
+        activeStudentId = "";
+        setStudentReady(false);
+        setProfileEditing(false);
+        lookupButton.disabled = true;
+        lookupButton.textContent = "조회 중...";
+        if (studentId !== displayedStudentId) {
+          historyEntries.length = 0;
+          messages.replaceChildren();
+          addMessage("assistant", "학생 기록을 불러오고 있어요.");
+        }
+        setStatus(studentStatus, "학생 기록을 조회하고 있어요...");
+        setStatus(profileStatus, "");
+        setStatus(chatStatus, "");
+        const cached = readLocalState(studentId);
+        try {
+          const result = await requestJson("/api/student/lookup", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              student_id: studentId,
+              name,
+              profile: collectProfile()
+            })
+          });
+          const record = result.record;
+          if (!record || record.student_id !== studentId) {
+            throw new Error("학생 기록 응답이 올바르지 않아요.");
+          }
+          activeStudentId = record.student_id;
+          displayedStudentId = record.student_id;
+          studentNameInput.value = record.name || name;
+          savedStudentName = studentNameInput.value;
+          profileDirty = Boolean(cached && cached.dirty);
+          applyProfile(profileDirty ? cached.profile : record.profile);
+          setProfileEditing(profileDirty);
+          studentBadge.textContent = `${record.student_id} · ${record.name}`;
+          studentBadge.hidden = false;
+          clearAnalysis();
+          historyEntries.length = 0;
+          const history = Array.isArray(record.history) ? record.history : [];
+          for (const entry of history) {
+            if (!entry || typeof entry.question !== "string" || typeof entry.answer !== "string") continue;
+            historyEntries.push(entry);
+          }
+          renderHistory();
+          setStudentReady(true);
+          const missingProfile = hasMissingProfile(record.profile || {});
+          if (result.exists) {
+            setStatus(
+              studentStatus,
+              (historyEntries.length
+                ? `상담 기록 ${historyEntries.length}건과 프로필을 불러왔어요.`
+                : "기존 프로필을 불러왔어요. 상담 기록은 아직 없습니다.")
+                + (missingProfile ? " 비어 있는 항목은 프로필 수정에서 보완할 수 있어요." : ""),
+              "success"
+            );
+          } else {
+            setStatus(
+              studentStatus,
+              "기존 상담 기록이 없어 입력한 프로필을 파일에 저장했어요."
+                + (missingProfile ? " 비어 있는 항목은 나중에 보완할 수 있어요." : ""),
+              "success"
+            );
+          }
+          profileDirty = Boolean(cached && cached.dirty);
+          saveLocalState();
+        } catch (error) {
+          setStatus(studentStatus, `조회하지 못했어요: ${error.message}`, "error");
+          if (studentId !== displayedStudentId) renderHistory("학번과 이름을 확인한 뒤 다시 조회해 주세요.");
+          setProfileEditing(true);
+        } finally {
+          isLookingUp = false;
+          lookupButton.disabled = false;
+          lookupButton.textContent = "조회";
+          setProfileEditing(isProfileEditing);
+        }
+      }
+
+      lookupButton.addEventListener("click", lookupStudent);
+      studentIdInput.addEventListener("input", () => {
+        if (displayedStudentId && studentIdInput.value.trim() !== displayedStudentId) {
+          resetForDifferentStudent();
+        }
+      });
+      [studentIdInput, studentNameInput].forEach(input => input.addEventListener("keydown", event => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          lookupStudent();
+        }
+      }));
+
+      profileForm.addEventListener("submit", event => event.preventDefault());
+      profileForm.addEventListener("input", () => {
+        if (!activeStudentId || !isProfileEditing) return;
+        profileDirty = true;
+        setStatus(profileStatus, "수정 내용이 브라우저에 임시 저장됐어요. 파일에 반영하려면 변경사항 저장을 누르세요.", "success");
+        saveLocalState();
+        clearAnalysis("프로필이 수정되었습니다. 최신 정보로 다시 분석해 주세요.");
+      });
+
+      studentNameInput.addEventListener("input", () => {
+        if (!activeStudentId || !isProfileEditing) return;
+        profileDirty = true;
+        setStatus(profileStatus, "수정 내용이 브라우저에 임시 저장됐어요. 파일에 반영하려면 변경사항 저장을 누르세요.", "success");
+        saveLocalState();
+      });
+
+      editProfileButton.addEventListener("click", () => {
+        if (!activeStudentId) return;
+        profileDirty = false;
+        setProfileEditing(true);
+        setStatus(profileStatus, "프로필을 수정한 뒤 변경사항 저장을 눌러 주세요.");
+      });
+
+      saveProfileButton.addEventListener("click", async () => {
+        if (!activeStudentId || studentIdInput.value.trim() !== activeStudentId) {
+          setStatus(studentStatus, "먼저 현재 학번을 조회해 주세요.", "error");
+          return;
+        }
+        isSavingProfile = true;
+        setProfileEditing(true);
+        setStatus(profileStatus, "저장 중...");
+        try {
+          await requestJson("/api/profile", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              student_id: activeStudentId,
+              name: studentNameInput.value.trim(),
+              profile: collectProfile()
+            })
+          });
+          savedStudentName = studentNameInput.value.trim();
+          profileDirty = false;
+          saveLocalState();
+          setStatus(profileStatus, "프로필을 파일에 저장했어요.", "success");
+        } catch (error) {
+          setStatus(profileStatus, `저장하지 못했어요: ${error.message}`, "error");
+        } finally {
+          isSavingProfile = false;
+          setProfileEditing(profileDirty);
+        }
+      });
+
+      async function sendQuestion(question) {
+        const trimmedQuestion = question.trim();
+        if (!trimmedQuestion || isSending) return;
+        if (!activeStudentId || studentIdInput.value.trim() !== activeStudentId) {
+          setStatus(chatStatus, "먼저 현재 학번을 조회해 주세요.", "error");
+          return;
+        }
+        if (profileDirty) {
+          setStatus(chatStatus, "수정한 프로필을 먼저 저장해 주세요.", "error");
+          return;
+        }
+        isSending = true;
+        setProfileEditing(false);
+        setStatus(chatStatus, "");
+        addMessage("user", trimmedQuestion);
+        questionInput.value = "";
+        loading.hidden = false;
+        setStudentReady(true);
+        lookupButton.disabled = true;
+        try {
+          const result = await requestJson("/api/counsel", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              student_id: activeStudentId,
+              question: trimmedQuestion
+            })
+          });
+          if (typeof result.answer !== "string") throw new Error("상담 답변 형식이 올바르지 않아요.");
+          const entry = {
+            timestamp: result.timestamp || new Date().toLocaleString("ko-KR"),
+            question: trimmedQuestion,
+            answer: result.answer
+          };
+          historyEntries.push(entry);
+          addMessage("assistant", entry.answer, entry.timestamp);
+          saveLocalState();
+        } catch (error) {
+          addMessage("notice", `답변을 받지 못했어요: ${error.message}`);
+        } finally {
+          loading.hidden = true;
+          isSending = false;
+          setStudentReady(Boolean(activeStudentId));
+          setProfileEditing(false);
+          lookupButton.disabled = false;
+          questionInput.focus();
+        }
+      }
+
+      chatForm.addEventListener("submit", event => {
+        event.preventDefault();
+        sendQuestion(questionInput.value);
+      });
+
+      questionInput.addEventListener("keydown", event => {
+        if (event.key === "Enter" && !event.shiftKey) {
+          event.preventDefault();
+          chatForm.requestSubmit();
+        }
+      });
+
+      document.querySelectorAll(".quick-button").forEach(button => {
+        button.addEventListener("click", () => sendQuestion(button.dataset.question || ""));
+      });
+
+      downloadButton.addEventListener("click", () => {
+        const text = historyEntries.length
+          ? historyEntries.map(entry =>
+              `[${entry.timestamp || ""}]\n질문: ${entry.question}\n답변: ${entry.answer}`
+            ).join("\n\n")
+          : "저장된 상담 기록이 없습니다.";
+        const blob = new Blob(["\ufeff", text], { type: "text/plain;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `상담기록_${activeStudentId}_${new Date().toISOString().slice(0, 10)}.txt`;
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      });
+
+      clearHistoryButton.addEventListener("click", async () => {
+        if (!activeStudentId || studentIdInput.value.trim() !== activeStudentId) {
+          setStatus(chatStatus, "먼저 현재 학번을 조회해 주세요.", "error");
+          return;
+        }
+        if (!historyEntries.length) {
+          setStatus(chatStatus, "삭제할 상담 기록이 없습니다.", "success");
+          return;
+        }
+        if (!window.confirm(`${studentNameInput.value.trim()} 학생의 상담 기록을 모두 삭제할까요? 이 작업은 되돌릴 수 없습니다.`)) return;
+        isClearingHistory = true;
+        setProfileEditing(false);
+        setStudentReady(true);
+        setStatus(chatStatus, "상담 기록을 삭제하고 있어요...");
+        try {
+          await requestJson("/api/history/clear", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ student_id: activeStudentId })
+          });
+          historyEntries.length = 0;
+          renderHistory();
+          saveLocalState();
+          setStatus(chatStatus, "상담 기록을 삭제했어요.", "success");
+        } catch (error) {
+          setStatus(chatStatus, `상담 기록을 삭제하지 못했어요: ${error.message}`, "error");
+        } finally {
+          isClearingHistory = false;
+          setStudentReady(Boolean(activeStudentId));
+          setProfileEditing(false);
+        }
+      });
+
+      analysisButton.addEventListener("click", async () => {
+        if (!activeStudentId || studentIdInput.value.trim() !== activeStudentId) {
+          setStatus(analysisStatus, "먼저 현재 학번을 조회해 주세요.", "error");
+          return;
+        }
+        if (profileDirty) {
+          setStatus(analysisStatus, "수정한 프로필을 먼저 저장해 주세요.", "error");
+          return;
+        }
+        isAnalyzing = true;
+        setProfileEditing(false);
+        setStudentReady(true);
+        analysisButton.disabled = true;
+        analysisLoading.hidden = false;
+        analysisEmpty.hidden = true;
+        analysisResults.hidden = true;
+        setStatus(analysisStatus, "AI 분석을 요청했어요...");
+        try {
+          const result = await requestJson("/api/analysis", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ student_id: activeStudentId })
+          });
+          const analysis = result.analysis;
+          const keys = ["interests", "career_fields", "departments", "skills_subjects", "activities"];
+          if (!analysis || keys.some(key => typeof analysis[key] !== "string" || !analysis[key].trim())) {
+            throw new Error("AI 분석 결과 형식이 올바르지 않아요.");
+          }
+          keys.forEach(key => {
+            analysisResults.querySelector(`[data-analysis="${key}"]`).textContent = analysis[key];
+          });
+          analysisEmpty.hidden = true;
+          analysisResults.hidden = false;
+          setStatus(analysisStatus, "AI가 프로필을 바탕으로 분석했어요. 결과는 진로 탐색 참고자료입니다.", "success");
+        } catch (error) {
+          analysisEmpty.textContent = `AI 분석 결과를 받지 못했어요: ${error.message}`;
+          analysisEmpty.hidden = false;
+          setStatus(analysisStatus, "분석 결과가 생성되지 않았습니다. Ollama 연결과 프로필을 확인해 주세요.", "error");
+        } finally {
+          isAnalyzing = false;
+          analysisLoading.hidden = true;
+          setStudentReady(Boolean(activeStudentId));
+          setProfileEditing(false);
+        }
+      });
+
+      function restoreLocalState() {
+        try {
+          const studentId = localStorage.getItem(LAST_STUDENT_KEY);
+          if (!studentId) return false;
+          const cached = readLocalState(studentId);
+          if (!cached || typeof cached.name !== "string") return false;
+          studentIdInput.value = studentId;
+          studentNameInput.value = cached.name;
+          savedStudentName = cached.name;
+          applyProfile(cached.profile || {});
+          historyEntries.length = 0;
+          if (Array.isArray(cached.history)) {
+            cached.history.forEach(entry => {
+              if (entry && typeof entry.question === "string" && typeof entry.answer === "string") {
+                historyEntries.push(entry);
+              }
+            });
+          }
+          displayedStudentId = studentId;
+          profileDirty = Boolean(cached.dirty);
+          setProfileEditing(profileDirty);
+          renderHistory("브라우저에 저장된 상담 기록이 없습니다.");
+          setStatus(studentStatus, "브라우저 저장본을 복원하고 서버 기록과 동기화합니다.", "success");
+          return true;
+        } catch (error) {
+          setStatus(studentStatus, `브라우저 저장 정보를 복원하지 못했어요: ${error.message}`, "error");
+          return false;
+        }
+      }
+
+      setProfileEditing(true);
+      setStudentReady(false);
+      clearAnalysis();
+      if (restoreLocalState()) lookupStudent();
+      else renderHistory("학번을 조회하면 저장된 상담 기록을 불러옵니다.");
+    })();
+  </script>
+</body>
+</html>
