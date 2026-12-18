@@ -1,354 +1,263 @@
-import http.server
 import json
 import os
-import urllib.request
+from typing import Dict, Iterator, List
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-RECORDS_DIR = os.path.join(BASE_DIR, "student_records")
-
-
-def save_json(filename, data):
-    with open(os.path.join(BASE_DIR, filename), "w", encoding="utf-8") as file:
-        json.dump(data, file, ensure_ascii=False, indent=2)
+import requests
+import streamlit as st
 
 
-def load_json(filename, default):
-    path = os.path.join(BASE_DIR, filename)
-    try:
-        with open(path, encoding="utf-8") as file:
-            return json.load(file)
-    except FileNotFoundError:
-        save_json(filename, default)
-        return default
+MODEL = "openrouter/free"
+API_URL = "https://openrouter.ai/api/v1/chat/completions"
+PROFILE_FIELDS = (
+    ("grade", "학년", False),
+    ("interests", "관심 과목", False),
+    ("hobbies", "취미 및 관심 분야", True),
+    ("career", "희망 직업", False),
+    ("department", "희망 학과", False),
+    ("strengths", "강점 과목", False),
+    ("activities", "진로 탐구·동아리 활동", True),
+    ("concern", "진로 또는 학교생활 고민", True),
+)
+PROFILE_LABELS = {key: label for key, label, _ in PROFILE_FIELDS}
+SYSTEM_PROMPT = """당신은 한국 학생의 진로 탐색과 학교생활 고민을 돕는 친절한 대화 도우미입니다.
+학생의 말을 존중하고, 단정하거나 진단하지 말며, 선택지를 함께 살펴보고 작고 실천 가능한 다음 단계를 제안하세요.
+정보가 부족하면 필요한 점을 질문하고, 진로·적성·입시 결과를 보장하지 마세요.
+전문 상담이나 의료 진단을 대신하지 않습니다. 학생이 자신이나 타인의 안전이 급박하게 위험하다고 말하면 혼자 감당하지 않도록 안내하고, 즉시 믿을 수 있는 보호자·교사와 한국의 긴급 신고 112 또는 119에 연락하도록 권하세요.
+실명, 학번, 연락처 등 개인 식별정보를 요청하지 마세요. 한국어로 답변하세요."""
 
 
-def validate_student_id(value):
-    if not isinstance(value, str):
-        raise ValueError("학번을 입력해 주세요.")
-    student_id = value.strip()
-    if not 1 <= len(student_id) <= 20 or not student_id.isascii() or not student_id.isdigit():
-        raise ValueError("학번은 1~20자리 숫자로 입력해 주세요.")
-    return student_id
+def get_api_key() -> str:
+    return os.getenv("OPENROUTER_API_KEY", "").strip()
 
 
-def validate_student_name(value):
-    if not isinstance(value, str) or not value.strip():
-        raise ValueError("이름을 입력해 주세요.")
-    name = value.strip()
-    if len(name) > 80:
-        raise ValueError("이름은 80자 이내로 입력해 주세요.")
-    return name
+def profile_message(profile: Dict[str, str]) -> str:
+    details = [
+        f"- {PROFILE_LABELS[key]}: {value}"
+        for key, value in profile.items()
+        if key in PROFILE_LABELS and isinstance(value, str) and value.strip()
+    ]
+    if not details:
+        return "학생 프로필 정보가 아직 없습니다."
+    return "학생이 제공한 참고 프로필입니다. 필요한 경우에만 참고하세요.\n" + "\n".join(details)
 
 
-def load_student_record(student_id):
-    try:
-        with open(os.path.join(RECORDS_DIR, student_id + ".json"), encoding="utf-8") as file:
-            return json.load(file)
-    except FileNotFoundError:
-        return None
-
-
-def save_student_record(record):
-    os.makedirs(RECORDS_DIR, exist_ok=True)
-    path = os.path.join(RECORDS_DIR, record["student_id"] + ".json")
-    with open(path, "w", encoding="utf-8") as file:
-        json.dump(record, file, ensure_ascii=False, indent=2)
-
-
-def validate_student_record(record, student_id):
-    if (
-        not isinstance(record, dict)
-        or record.get("student_id") != student_id
-        or not isinstance(record.get("name"), str)
-        or not isinstance(record.get("profile"), dict)
-        or not isinstance(record.get("history"), list)
-    ):
-        raise ValueError("학생 기록 파일의 형식이 올바르지 않습니다.")
-
-
-def ask_ollama(messages, json_format=False):
-    payload = {
-        "model": "qwen3.5:4b",
-        "stream": False,
-        "messages": messages,
+def stream_openrouter(messages: List[Dict[str, str]], api_key: str) -> Iterator[str]:
+    headers = {
+        "Authorization": f"Bearer {api_key}",
+        "Content-Type": "application/json",
+        "X-Title": "Student Career Counseling",
     }
-    if json_format:
-        payload["format"] = "json"
-    request = urllib.request.Request(
-        "http://localhost:11434/api/chat",
-        data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
-        headers={"Content-Type": "application/json"},
+    payload = {
+        "model": MODEL,
+        "messages": messages,
+        "stream": True,
+    }
+
+    with requests.post(
+        API_URL,
+        headers=headers,
+        json=payload,
+        stream=True,
+        timeout=(15, 120),
+    ) as response:
+        if not response.ok:
+            try:
+                body = response.json()
+            except ValueError:
+                body = {}
+            error = body.get("error") if isinstance(body, dict) else None
+            message = error.get("message") if isinstance(error, dict) else None
+            if not isinstance(message, str) or not message:
+                message = response.text[:500] or response.reason
+            raise RuntimeError(f"OpenRouter 요청 실패 ({response.status_code}): {message}")
+
+        received_done = False
+        for line in response.iter_lines(decode_unicode=False):
+            if isinstance(line, bytes):
+                line = line.decode("utf-8")
+            if not line or not line.startswith("data:"):
+                continue
+            data = line[5:].strip()
+            if data == "[DONE]":
+                received_done = True
+                break
+
+            event = json.loads(data)
+            if not isinstance(event, dict):
+                raise ValueError("OpenRouter 응답 형식이 올바르지 않습니다.")
+            error = event.get("error")
+            if isinstance(error, dict):
+                message = error.get("message", "알 수 없는 API 오류")
+                raise RuntimeError(f"OpenRouter 오류: {message}")
+
+            choices = event.get("choices")
+            if not choices:
+                continue
+            if not isinstance(choices, list) or not isinstance(choices[0], dict):
+                raise ValueError("OpenRouter 응답 형식이 올바르지 않습니다.")
+            delta = choices[0].get("delta", {})
+            if not isinstance(delta, dict):
+                raise ValueError("OpenRouter 응답 형식이 올바르지 않습니다.")
+            content = delta.get("content")
+            if content is None:
+                continue
+            if not isinstance(content, str):
+                raise ValueError("OpenRouter가 텍스트가 아닌 응답을 반환했습니다.")
+            if content:
+                yield content
+
+        if not received_done:
+            raise RuntimeError("OpenRouter 스트리밍 응답이 완료되기 전에 연결이 종료되었습니다.")
+
+
+def make_messages(
+    profile: Dict[str, str],
+    conversation: List[Dict[str, str]],
+) -> List[Dict[str, str]]:
+    messages = [
+        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "user", "content": profile_message(profile)},
+    ]
+    messages.extend(conversation[-12:])
+    return messages
+
+
+st.set_page_config(page_title="학생 진로 상담실", page_icon="🌱", layout="wide")
+
+if "profile" not in st.session_state:
+    st.session_state.profile = {}
+if "messages" not in st.session_state:
+    st.session_state.messages = []
+if "analysis" not in st.session_state:
+    st.session_state.analysis = ""
+for field, _, _ in PROFILE_FIELDS:
+    state_key = f"profile_{field}"
+    if state_key not in st.session_state:
+        st.session_state[state_key] = st.session_state.profile.get(field, "")
+
+api_key = get_api_key()
+
+st.title("나를 알아가는 진로 상담실")
+st.caption("관심과 고민을 정리하고, 다음 한 걸음을 함께 찾아봐요.")
+st.warning(
+    "이 앱은 전문 상담이나 의료 진단을 대신하지 않습니다. "
+    "실명·학번·연락처 등 식별정보나 민감한 내용은 입력하지 마세요. "
+    "질문과 프로필은 답변 생성을 위해 OpenRouter로 전송되며, 이 앱은 서버 파일에 저장하지 않습니다."
+)
+
+with st.sidebar:
+    st.header("나의 프로필")
+    st.caption("프로필은 현재 브라우저 세션에서만 사용됩니다.")
+    with st.form("profile_form"):
+        for field, label, multiline in PROFILE_FIELDS:
+            if multiline:
+                st.text_area(label, key=f"profile_{field}")
+            else:
+                st.text_input(label, key=f"profile_{field}")
+        if st.form_submit_button("프로필 반영"):
+            st.session_state.profile = {
+                field: str(st.session_state[f"profile_{field}"]).strip()
+                for field, _, _ in PROFILE_FIELDS
+            }
+            st.session_state.analysis = ""
+            st.success("프로필을 현재 세션에 반영했습니다.")
+
+    if st.button("대화 기록 삭제", use_container_width=True):
+        st.session_state.messages = []
+        st.session_state.analysis = ""
+        st.rerun()
+
+    if not api_key:
+        st.error("OpenRouter API 키가 설정되지 않았습니다. 배포 설정 안내를 확인해 주세요.")
+
+st.subheader("상담 대화")
+if not api_key:
+    st.info("API 키를 설정하면 AI 상담을 시작할 수 있습니다.")
+
+for message in st.session_state.messages:
+    with st.chat_message(message["role"]):
+        st.markdown(message["content"])
+
+if st.session_state.messages:
+    history_text = "\n\n".join(
+        f"{'학생' if message['role'] == 'user' else '상담 도우미'}: {message['content']}"
+        for message in st.session_state.messages
     )
-    with urllib.request.urlopen(request, timeout=180) as response:
-        result = json.loads(response.read().decode("utf-8"))
-    message = result.get("message") if isinstance(result, dict) else None
-    content = message.get("content") if isinstance(message, dict) else None
-    if not isinstance(content, str):
-        raise ValueError("Invalid Ollama response")
-    return content
+    st.download_button(
+        "상담 기록 TXT 저장",
+        data=history_text,
+        file_name="상담_기록.txt",
+        mime="text/plain",
+    )
 
+question = st.chat_input("진로 또는 학교생활에서 궁금한 점을 적어 주세요.")
+if question:
+    st.session_state.messages.append({"role": "user", "content": question})
+    with st.chat_message("user"):
+        st.markdown(question)
 
-class CounselHandler(http.server.BaseHTTPRequestHandler):
-    def respond(self, data, status=200, content_type="application/json; charset=utf-8"):
-        body = data if isinstance(data, bytes) else json.dumps(
-            data, ensure_ascii=False
-        ).encode("utf-8")
-        self.send_response(status)
-        self.send_header("Content-Type", content_type)
-        self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        self.wfile.write(body)
-
-    def do_GET(self):
-        if self.path == "/":
+    if not api_key:
+        st.error("API 키가 없어 답변을 요청하지 못했습니다.")
+    else:
+        with st.chat_message("assistant"):
             try:
-                with open(os.path.join(BASE_DIR, "counsel_bot.html"), "rb") as file:
-                    self.respond(file.read(), content_type="text/html; charset=utf-8")
-            except FileNotFoundError:
-                self.respond({"error": "counsel_bot.html not found"}, 404)
-            return
+                answer = st.write_stream(
+                    stream_openrouter(
+                        make_messages(
+                            st.session_state.profile,
+                            st.session_state.messages,
+                        ),
+                        api_key,
+                    )
+                )
+                if not isinstance(answer, str) or not answer.strip():
+                    st.error("AI가 빈 답변을 반환했습니다. 잠시 후 다시 시도해 주세요.")
+                else:
+                    st.session_state.messages.append(
+                        {"role": "assistant", "content": answer}
+                    )
+            except (requests.RequestException, RuntimeError, ValueError) as error:
+                st.error(f"답변을 가져오지 못했습니다: {error}")
 
-        filename = {
-            "/api/profile": "student_profile.json",
-            "/api/history": "counsel_history.json",
-        }.get(self.path)
-        if filename is None:
-            self.respond({"error": "Not found"}, 404)
-            return
-        try:
-            self.respond(load_json(filename, {} if filename == "student_profile.json" else []))
-        except (OSError, json.JSONDecodeError) as error:
-            self.respond({"error": str(error)}, 500)
-
-    def do_POST(self):
-        try:
-            length = int(self.headers.get("Content-Length", "0"))
-            if not 0 < length <= 1_000_000:
-                raise ValueError("Invalid request body size")
-            data = json.loads(self.rfile.read(length).decode("utf-8"))
-        except (ValueError, UnicodeDecodeError) as error:
-            self.respond({"error": str(error)}, 400)
-            return
-
-        if self.path == "/api/student/lookup":
-            self.lookup_student(data)
-            return
-
-        if self.path == "/api/history/clear":
-            self.clear_history(data)
-            return
-
-        if self.path == "/api/analysis":
-            self.analyze_career(data)
-            return
-
-        if self.path == "/api/profile":
-            self.save_profile(data)
-            return
-
-        if self.path != "/api/counsel":
-            self.respond({"error": "Not found"}, 404)
-            return
-        question = data.get("question") if isinstance(data, dict) else None
-        if not isinstance(question, str) or not question.strip():
-            self.respond({"error": "A non-empty question is required"}, 400)
-            return
-
-        student_id = data.get("student_id") if isinstance(data, dict) else None
-        record = None
-        try:
-            if student_id is None:
-                profile = load_json("student_profile.json", {})
-                history = load_json("counsel_history.json", [])
-            else:
-                student_id = validate_student_id(student_id)
-        except ValueError as error:
-            self.respond({"error": str(error)}, 400 if student_id is not None else 500)
-            return
-        except (OSError, json.JSONDecodeError) as error:
-            self.respond({"error": str(error)}, 500)
-            return
-        if student_id is not None:
-            try:
-                record = load_student_record(student_id)
-                if record is None:
-                    self.respond({"error": "학번을 먼저 조회해 주세요."}, 404)
-                    return
-                validate_student_record(record, student_id)
-                profile = record["profile"]
-                history = record["history"]
-            except (OSError, ValueError, json.JSONDecodeError) as error:
-                self.respond({"error": str(error)}, 500)
-                return
-        if not isinstance(history, list):
-            self.respond({"error": "상담 기록의 형식이 올바르지 않습니다."}, 500)
-            return
-
-        try:
-            answer = ask_ollama([
+with st.expander("프로필 기반 진로 탐색"):
+    st.caption("프로필을 참고해 관심 분야와 실천 가능한 탐색 활동을 정리합니다.")
+    if st.button("진로 탐색 제안 받기", type="primary"):
+        if not api_key:
+            st.error("OpenRouter API 키가 설정되지 않았습니다.")
+        elif not any(
+            isinstance(value, str) and value.strip()
+            for value in st.session_state.profile.values()
+        ):
+            st.error("먼저 사이드바에서 프로필을 입력하고 반영해 주세요.")
+        else:
+            analysis_messages = [
+                {"role": "system", "content": SYSTEM_PROMPT},
                 {
-                    "role": "system",
-                    "content": "학생 프로필을 참고해 친절하게 상담하세요.\n학생 프로필:\n"
-                    + json.dumps(profile, ensure_ascii=False),
+                    "role": "user",
+                    "content": (
+                        profile_message(st.session_state.profile)
+                        + "\n\n위 정보를 바탕으로 다음 항목을 한국어로 정리해 주세요: "
+                        "주요 관심 분야, 탐색해 볼 직업·학과, 필요한 역량과 과목, "
+                        "고등학생이 시도할 수 있는 구체적인 활동. "
+                        "직업 적합성이나 입시 결과를 단정하지 말고, 정보가 부족한 부분은 밝혀 주세요."
+                    ),
                 },
-                {"role": "user", "content": question.strip()},
-            ])
-        except (OSError, ValueError, json.JSONDecodeError) as error:
-            self.respond({"error": str(error)}, 502)
-            return
+            ]
+            with st.spinner("프로필을 바탕으로 진로 방향을 정리하고 있습니다."):
+                try:
+                    analysis = st.write_stream(
+                        stream_openrouter(analysis_messages, api_key)
+                    )
+                    if not isinstance(analysis, str) or not analysis.strip():
+                        st.error("AI가 빈 분석 결과를 반환했습니다. 잠시 후 다시 시도해 주세요.")
+                    else:
+                        st.session_state.analysis = analysis
+                except (requests.RequestException, RuntimeError, ValueError) as error:
+                    st.error(f"진로 분석을 가져오지 못했습니다: {error}")
 
-        timestamp = self.date_time_string()
-        history.append({
-            "timestamp": timestamp,
-            "question": question.strip(),
-            "answer": answer,
-        })
-        try:
-            if record is None:
-                save_json("counsel_history.json", history)
-            else:
-                save_student_record(record)
-            self.respond({"answer": answer, "timestamp": timestamp})
-        except OSError as error:
-            self.respond({"error": str(error)}, 500)
+    if st.session_state.analysis:
+        st.markdown(st.session_state.analysis)
 
-    def lookup_student(self, data):
-        if not isinstance(data, dict):
-            self.respond({"error": "Invalid request"}, 400)
-            return
-        try:
-            student_id = validate_student_id(data.get("student_id"))
-            name = validate_student_name(data.get("name"))
-            profile = data.get("profile", {})
-            if not isinstance(profile, dict):
-                raise ValueError("프로필 형식이 올바르지 않습니다.")
-        except ValueError as error:
-            self.respond({"error": str(error)}, 400)
-            return
-
-        try:
-            record = load_student_record(student_id)
-            exists = record is not None
-            if exists:
-                validate_student_record(record, student_id)
-                if record.get("name") != name:
-                    self.respond({"error": "학번과 이름이 저장된 정보와 일치하지 않습니다."}, 409)
-                    return
-            else:
-                record = {
-                    "student_id": student_id,
-                    "name": name,
-                    "profile": profile,
-                    "history": [],
-                }
-            save_student_record(record)
-            self.respond({"exists": exists, "record": record})
-        except (OSError, ValueError, json.JSONDecodeError) as error:
-            self.respond({"error": str(error)}, 500)
-
-    def save_profile(self, data):
-        if not isinstance(data, dict) or "student_id" not in data:
-            try:
-                save_json("student_profile.json", data)
-                self.respond({"ok": True})
-            except OSError as error:
-                self.respond({"error": str(error)}, 500)
-            return
-        try:
-            student_id = validate_student_id(data.get("student_id"))
-            name = validate_student_name(data.get("name"))
-            profile = data.get("profile")
-            if not isinstance(profile, dict):
-                raise ValueError("프로필 형식이 올바르지 않습니다.")
-        except ValueError as error:
-            self.respond({"error": str(error)}, 400)
-            return
-
-        try:
-            record = load_student_record(student_id)
-            if record is None:
-                self.respond({"error": "학번을 먼저 조회해 주세요."}, 404)
-                return
-            validate_student_record(record, student_id)
-            record["name"] = name
-            record["profile"] = profile
-            save_student_record(record)
-            self.respond({"ok": True})
-        except (OSError, ValueError, json.JSONDecodeError) as error:
-            self.respond({"error": str(error)}, 500)
-
-    def clear_history(self, data):
-        if not isinstance(data, dict):
-            self.respond({"error": "Invalid request"}, 400)
-            return
-        try:
-            student_id = validate_student_id(data.get("student_id"))
-        except ValueError as error:
-            self.respond({"error": str(error)}, 400)
-            return
-        try:
-            record = load_student_record(student_id)
-            if record is None:
-                self.respond({"error": "학번을 먼저 조회해 주세요."}, 404)
-                return
-            validate_student_record(record, student_id)
-            record["history"] = []
-            save_student_record(record)
-            self.respond({"ok": True})
-        except (OSError, ValueError, json.JSONDecodeError) as error:
-            self.respond({"error": str(error)}, 500)
-
-    def analyze_career(self, data):
-        if not isinstance(data, dict):
-            self.respond({"error": "Invalid request"}, 400)
-            return
-        try:
-            student_id = validate_student_id(data.get("student_id"))
-        except ValueError as error:
-            self.respond({"error": str(error)}, 400)
-            return
-        try:
-            record = load_student_record(student_id)
-            if record is None:
-                self.respond({"error": "학번을 먼저 조회해 주세요."}, 404)
-                return
-            validate_student_record(record, student_id)
-            profile = record["profile"]
-        except (OSError, ValueError, json.JSONDecodeError) as error:
-            self.respond({"error": str(error)}, 500)
-            return
-
-        if not any(isinstance(value, str) and value.strip() for value in profile.values()):
-            self.respond({"error": "진로 분석을 위해 프로필 정보를 먼저 입력해 주세요."}, 400)
-            return
-        prompt = (
-            "학생 프로필에 근거해 진로 탐색을 돕는 분석을 작성하세요. "
-            "직업 적합성을 단정하지 말고, 정보가 부족한 항목은 부족하다고 표시하세요. "
-            "한국어 JSON 객체만 반환하고 키는 interests, career_fields, departments, "
-            "skills_subjects, activities로 하세요. 각 값은 읽기 쉬운 짧은 문자열 또는 문자열 배열입니다.\n"
-            "학생 프로필:\n" + json.dumps(profile, ensure_ascii=False)
-        )
-        try:
-            answer = ask_ollama([
-                {"role": "system", "content": "주어진 학생 정보로 신중하고 구체적인 진로 분석을 작성하세요."},
-                {"role": "user", "content": prompt},
-            ], json_format=True)
-            result = json.loads(answer)
-            if not isinstance(result, dict):
-                raise ValueError("AI 분석 결과 형식이 올바르지 않습니다.")
-            analysis = {}
-            for key in ("interests", "career_fields", "departments", "skills_subjects", "activities"):
-                value = result.get(key)
-                if isinstance(value, list) and all(isinstance(item, str) for item in value):
-                    value = "\n".join("- " + item for item in value)
-                if not isinstance(value, str) or not value.strip():
-                    raise ValueError("AI 분석 결과에 필요한 항목이 없습니다.")
-                analysis[key] = value.strip()
-            self.respond({"analysis": analysis})
-        except (OSError, ValueError, json.JSONDecodeError) as error:
-            self.respond({"error": str(error)}, 502)
-
-
-if __name__ == "__main__":
-    print("Serving on http://127.0.0.1:8000")
-    http.server.HTTPServer(("127.0.0.1", 8000), CounselHandler).serve_forever()
+st.caption(
+    "무료 모델의 이용 가능 여부와 응답 속도는 OpenRouter의 모델 상황에 따라 달라질 수 있습니다."
+)
